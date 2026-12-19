@@ -1,4 +1,4 @@
-name: ci.yml
+name: ci
 on: [push, pull_request]
 
 jobs:
