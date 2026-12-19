@@ -1,0 +1,35 @@
+[project]
+name = "datapilot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Jason", email = "jason.bokagne-djawa@efrei.net" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "duckdb>=2.0.1",
+    "fastapi>=0.168.3",
+    "langfuse>=5.3.0",
+    "matplotlib>=3.11.2",
+    "mcp>=2.4.0",
+    "mistralai>=3.12.0",
+    "pandas>=3.1.2",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "sqlglot>=30.41.0",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+datapilot = "datapilot:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
