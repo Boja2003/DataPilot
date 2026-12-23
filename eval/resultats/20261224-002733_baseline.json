@@ -1,0 +1,2385 @@
+{
+  "bras": "A_baseline",
+  "date": "2026-12-24T00:27:33",
+  "fournisseur": "ollama",
+  "modele_demande": "qwen3.5:9b",
+  "modeles_servis": [
+    "qwen3.5:9b"
+  ],
+  "reglages": {
+    "temperature": 0,
+    "seed": 0,
+    "num_ctx": 16384,
+    "num_predict": 1024
+  },
+  "commit": "f900901+modifs",
+  "catalogue": "2509d8defbdf",
+  "golden": "2955ebfa5929",
+  "complet": true,
+  "resume": {
+    "exactitude": {
+      "global": {
+        "n": 72,
+        "justes": 33,
+        "ex": 0.4583,
+        "ic95": [
+          0.3472,
+          0.5694
+        ]
+      },
+      "niveau 1": {
+        "n": 20,
+        "justes": 13,
+        "ex": 0.65,
+        "ic95": [
+          0.45,
+          0.85
+        ]
+      },
+      "niveau 2": {
+        "n": 28,
+        "justes": 10,
+        "ex": 0.3571,
+        "ic95": [
+          0.1786,
+          0.5357
+        ]
+      },
+      "niveau 3": {
+        "n": 16,
+        "justes": 7,
+        "ex": 0.4375,
+        "ic95": [
+          0.1875,
+          0.6875
+        ]
+      },
+      "niveau 4": {
+        "n": 8,
+        "justes": 3,
+        "ex": 0.375,
+        "ic95": [
+          0.125,
+          0.75
+        ]
+      }
+    },
+    "verdicts": {
+      "juste": 33,
+      "resultat_different": 21,
+      "erreur_sql": 10,
+      "colonnes_en_trop": 7,
+      "interpretation_tue": 1
+    },
+    "pannes_api": 0,
+    "latence_p50_s": 35.574,
+    "latence_p95_s": 83.42,
+    "tokens_entree": 644832,
+    "tokens_sortie": 9480
+  },
+  "fiches": [
+    {
+      "id": "q001",
+      "niveau": 1,
+      "question": "Combien d'accidents corporels ont eu lieu en 2023 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          54822
+        ]
+      ],
+      "obtenu": [
+        [
+          54822
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS nombre_accidents FROM fact_accidents WHERE annee = 2023",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 121.832,
+      "tokens_entree": 8950,
+      "tokens_sortie": 32
+    },
+    {
+      "id": "q002",
+      "niveau": 1,
+      "question": "Combien de personnes ont été tuées sur les routes en 2022, France entière ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          3550
+        ]
+      ],
+      "obtenu": [
+        [
+          3550
+        ]
+      ],
+      "sql": "SELECT sum(nb_tues) AS tues FROM fact_accidents WHERE annee = 2022",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 16.349,
+      "tokens_entree": 8953,
+      "tokens_sortie": 34
+    },
+    {
+      "id": "q003",
+      "niveau": 1,
+      "question": "Combien d'accidents mortels ont été recensés en 2025 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          3323
+        ]
+      ],
+      "obtenu": [
+        [
+          3323
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS accidents_mortels FROM fact_accidents WHERE annee = 2025 AND nb_tues > 0",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 16.274,
+      "tokens_entree": 8950,
+      "tokens_sortie": 40
+    },
+    {
+      "id": "q005",
+      "niveau": 1,
+      "question": "En moyenne, combien de véhicules sont impliqués dans un accident en 2024 ? Arrondis à 2 décimales.",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          1.7
+        ]
+      ],
+      "obtenu": [
+        [
+          1.7
+        ]
+      ],
+      "sql": "SELECT ROUND(AVG(nb_vehicules), 2) AS moyenne_vehicules FROM fact_accidents WHERE annee = 2024",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 18.987,
+      "tokens_entree": 8961,
+      "tokens_sortie": 42
+    },
+    {
+      "id": "q006",
+      "niveau": 1,
+      "question": "Combien d'accidents ont impliqué au moins un piéton en 2023 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          8780
+        ]
+      ],
+      "obtenu": [
+        [
+          8780
+        ]
+      ],
+      "sql": "SELECT COUNT(DISTINCT num_acc) AS nb_accidents_pietons FROM fact_accidents WHERE annee = 2023 AND nb_pietons > 0",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 18.165,
+      "tokens_entree": 8952,
+      "tokens_sortie": 48
+    },
+    {
+      "id": "q007",
+      "niveau": 1,
+      "question": "Quel est le plus grand nombre de tués dans un seul accident entre 2019 et 2025 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          7
+        ]
+      ],
+      "obtenu": [
+        [
+          7
+        ]
+      ],
+      "sql": "SELECT MAX(nb_tues) AS max_tues FROM fact_accidents WHERE annee BETWEEN 2019 AND 2025",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 16.521,
+      "tokens_entree": 8959,
+      "tokens_sortie": 41
+    },
+    {
+      "id": "q009",
+      "niveau": 1,
+      "question": "Combien de femmes ont été tuées en 2024 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          769
+        ]
+      ],
+      "obtenu": [
+        [
+          "Féminin",
+          581
+        ],
+        [
+          "Masculin",
+          2353
+        ]
+      ],
+      "sql": "SELECT sexe_libelle, SUM(tue) AS tues_femmes FROM fact_usagers WHERE annee = 2024 AND catu IN (1, 2) AND gravite = 'Tué' GROUP BY sexe_libelle",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 21.736,
+      "tokens_entree": 8947,
+      "tokens_sortie": 63
+    },
+    {
+      "id": "q010",
+      "niveau": 1,
+      "question": "Compare le nombre de tués chez les hommes et chez les femmes en 2023.",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          "Féminin",
+          753
+        ],
+        [
+          "Masculin",
+          2645
+        ]
+      ],
+      "obtenu": [
+        [
+          "Masculin",
+          2645
+        ],
+        [
+          "Féminin",
+          753
+        ],
+        [
+          "Non renseigné",
+          0
+        ]
+      ],
+      "sql": "SELECT sexe_libelle, SUM(tue) AS nb_tues\nFROM fact_usagers\nWHERE annee = 2023 AND tue IS NOT NULL\nGROUP BY sexe_libelle\nORDER BY nb_tues DESC",
+      "interpretation": "Comparaison du nombre de tués en 2023 par sexe (hommes et femmes), en excluant les cas où la gravité est inconnue (NULL).",
+      "modele": "qwen3.5:9b",
+      "latence_s": 29.399,
+      "tokens_entree": 8952,
+      "tokens_sortie": 95
+    },
+    {
+      "id": "q012",
+      "niveau": 1,
+      "question": "Combien de mineurs ont été tués en 2022 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          158
+        ]
+      ],
+      "obtenu": [
+        [
+          158
+        ]
+      ],
+      "sql": "SELECT sum(u.tue) AS mineurs_tues FROM fact_usagers u WHERE u.annee = 2022 AND u.classe_age IN ('0-17')",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 18.541,
+      "tokens_entree": 8948,
+      "tokens_sortie": 50
+    },
+    {
+      "id": "q013",
+      "niveau": 1,
+      "question": "Combien de personnes de 75 ans et plus ont été tuées chaque année ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          2019,
+          554
+        ],
+        [
+          2020,
+          376
+        ],
+        [
+          2021,
+          484
+        ],
+        [
+          2022,
+          531
+        ],
+        [
+          2023,
+          557
+        ]
+      ],
+      "obtenu": [
+        [
+          2019,
+          554
+        ],
+        [
+          2020,
+          376
+        ],
+        [
+          2021,
+          484
+        ],
+        [
+          2022,
+          531
+        ],
+        [
+          2023,
+          557
+        ]
+      ],
+      "sql": "SELECT annee, sum(tue) AS tues_75_plus\nFROM fact_usagers\nWHERE age IS NOT NULL AND classe_age = '75+'\nGROUP BY annee ORDER BY annee",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 20.059,
+      "tokens_entree": 8950,
+      "tokens_sortie": 55
+    },
+    {
+      "id": "q014",
+      "niveau": 1,
+      "question": "Combien de conducteurs ont perdu la vie en 2021 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          2290
+        ]
+      ],
+      "obtenu": [
+        [
+          2290
+        ]
+      ],
+      "sql": "SELECT sum(u.tue) AS conducteurs_tues FROM fact_usagers u WHERE u.annee = 2021 AND u.catu = 1",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 17.321,
+      "tokens_entree": 8948,
+      "tokens_sortie": 45
+    },
+    {
+      "id": "q015",
+      "niveau": 1,
+      "question": "Combien de passagers ont été tués chaque année ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          2019,
+          514
+        ],
+        [
+          2020,
+          413
+        ],
+        [
+          2021,
+          470
+        ],
+        [
+          2022,
+          503
+        ],
+        [
+          2023,
+          484
+        ]
+      ],
+      "obtenu": [
+        [
+          2019,
+          514
+        ],
+        [
+          2020,
+          413
+        ],
+        [
+          2021,
+          470
+        ],
+        [
+          2022,
+          503
+        ],
+        [
+          2023,
+          484
+        ]
+      ],
+      "sql": "SELECT annee, SUM(tue) AS passagers_tues FROM fact_usagers WHERE catu = 2 GROUP BY annee ORDER BY annee",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 16.949,
+      "tokens_entree": 8944,
+      "tokens_sortie": 43
+    },
+    {
+      "id": "q016",
+      "niveau": 1,
+      "question": "Combien de personnes étaient impliquées dans un accident pendant un trajet domicile-travail en 2024 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          15582
+        ]
+      ],
+      "obtenu": [
+        [
+          15582
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS nb_personnes_implichees\nFROM fact_usagers\nWHERE annee = 2024 AND motif_trajet = 'Domicile - travail'",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 18.48,
+      "tokens_entree": 8955,
+      "tokens_sortie": 49
+    },
+    {
+      "id": "q018",
+      "niveau": 1,
+      "question": "Combien de véhicules à motorisation électrique (hors hybrides) ont été impliqués dans un accident en 2025 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          7407
+        ]
+      ],
+      "obtenu": [
+        [
+          9271
+        ]
+      ],
+      "sql": "SELECT SUM(v.motor = 3 OR v.motor = 4) AS vehicules_electriques\nFROM fact_usagers u\nJOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule\nWHERE u.annee = 2025 AND v.motor IS NOT NULL",
+      "interpretation": "La question demande le nombre de véhicules à motorisation électrique (codes 3 et 4) impliqués dans des accidents en 2025. La requête compte les lignes de fact_usagers correspondant à ces véhicules, ce qui reflète le nombre d'usagers impliqués dans ces véhicules électriques.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 40.321,
+      "tokens_entree": 8959,
+      "tokens_sortie": 140
+    },
+    {
+      "id": "q019",
+      "niveau": 1,
+      "question": "Combien de véhicules ont heurté un arbre en 2024 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          1508
+        ]
+      ],
+      "obtenu": [
+        [
+          2393
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS nb_vehicules_heurtant_arbre\nFROM fact_usagers u\nJOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule\nWHERE u.annee = 2024 AND v.obs = 2",
+      "interpretation": "La question demande le nombre de véhicules impliqués dans un accident où l'obstacle heurté était un arbre. Selon le catalogue, la colonne `obs` de `dim_vehicule` code '2' pour 'Arbre'. La requête compte les lignes de `fact_usagers` (personnes) associées à ces accidents en 2024. Comme chaque accident avec un véhicule heurtant un arbre implique au moins une personne usager, ce comptage reflète le nombre d'événements concernés.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 48.892,
+      "tokens_entree": 8949,
+      "tokens_sortie": 177
+    },
+    {
+      "id": "q020",
+      "niveau": 1,
+      "question": "Combien de véhicules ont heurté un animal sauvage en 2023 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          134
+        ]
+      ],
+      "obtenu": [
+        [
+          173
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS nb_vehicules FROM fact_usagers u JOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule WHERE u.annee = 2023 AND v.obsm = 6",
+      "interpretation": "Compte le nombre de véhicules impliqués dans un accident en 2023 où l'obstacle mobile heurté était un animal sauvage (code obsm=6).",
+      "modele": "qwen3.5:9b",
+      "latence_s": 29.786,
+      "tokens_entree": 8950,
+      "tokens_sortie": 97
+    },
+    {
+      "id": "q022",
+      "niveau": 1,
+      "question": "Combien d'accidents ont eu lieu entre minuit et 6 heures du matin en 2024 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          5048
+        ]
+      ],
+      "obtenu": [
+        [
+          5048
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS nombre_accidents\nFROM fact_accidents\nJOIN dim_heure h ON fact_accidents.heure = h.heure\nWHERE fact_accidents.annee = 2024 AND h.tranche_horaire = 'Nuit (0h-6h)';",
+      "interpretation": "La question demande le nombre d'accidents survenus entre minuit et 6 heures. La table dim_heure regroupe les heures en tranches de 6 heures ('Nuit (0h-6h)' couvre 0h à 6h). J'ai utilisé cette tranche pour répondre précisément à la demande.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 39.509,
+      "tokens_entree": 8956,
+      "tokens_sortie": 138
+    },
+    {
+      "id": "q023",
+      "niveau": 1,
+      "question": "Quel pourcentage des accidents de 2023 ont été mortels ? Arrondis à 1 décimale.",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          5.8
+        ]
+      ],
+      "obtenu": [
+        [
+          6.2
+        ]
+      ],
+      "sql": "SELECT round(100.0 * sum(f.nb_tues) / count(*), 1) AS pourcentage_mortels\nFROM fact_accidents f\nWHERE f.annee = 2023",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 20.171,
+      "tokens_entree": 8959,
+      "tokens_sortie": 57
+    },
+    {
+      "id": "q024",
+      "niveau": 1,
+      "question": "Combien de départements compte la région Occitanie ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          13
+        ]
+      ],
+      "obtenu": [
+        [
+          13
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS nombre_departements FROM ref_departements WHERE nom_region = 'Occitanie'",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 14.068,
+      "tokens_entree": 8943,
+      "tokens_sortie": 31
+    },
+    {
+      "id": "q025",
+      "niveau": 1,
+      "question": "À quelle heure de la journée y a-t-il eu le plus d'accidents en 2025, et combien ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          17,
+          4722
+        ]
+      ],
+      "obtenu": [
+        [
+          "Après-midi (12h-18h)",
+          20105
+        ]
+      ],
+      "sql": "SELECT h.tranche_horaire, COUNT(*) AS nombre_accidents FROM fact_accidents f JOIN dim_heure h ON f.heure = h.heure WHERE f.annee = 2025 GROUP BY h.tranche_horaire ORDER BY nombre_accidents DESC LIMIT 1",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 23.702,
+      "tokens_entree": 8958,
+      "tokens_sortie": 71
+    },
+    {
+      "id": "q027",
+      "niveau": 2,
+      "question": "Combien d'accidents à Paris chaque année ?",
+      "verdict": "colonnes_en_trop",
+      "detail": "",
+      "attendu": [
+        [
+          2019,
+          5610
+        ],
+        [
+          2020,
+          4726
+        ],
+        [
+          2021,
+          5069
+        ],
+        [
+          2022,
+          5071
+        ],
+        [
+          2023,
+          4763
+        ]
+      ],
+      "obtenu": [
+        [
+          "Paris",
+          2019,
+          5610
+        ],
+        [
+          "Paris",
+          2020,
+          4726
+        ],
+        [
+          "Paris",
+          2021,
+          5069
+        ],
+        [
+          "Paris",
+          2022,
+          5071
+        ],
+        [
+          "Paris",
+          2023,
+          4763
+        ]
+      ],
+      "sql": "SELECT r.nom_departement, f.annee, COUNT(*) AS nb_accidents\nFROM fact_accidents f\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE r.nom_departement = 'Paris'\nGROUP BY r.nom_departement, f.annee\nORDER BY f.annee",
+      "interpretation": "La question demande le nombre d'accidents à Paris. Dans la base de données, les accidents sont indexés par département (code INSEE). Le département 75 correspond à Paris. La requête filtre donc sur le nom du département 'Paris' dans la table ref_departements et compte les accidents par année.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 42.809,
+      "tokens_entree": 8942,
+      "tokens_sortie": 151
+    },
+    {
+      "id": "q029",
+      "niveau": 2,
+      "question": "Combien de tués en outre-mer chaque année ?",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: Referenced table \"d\" not found!\nCandidate tables: \"f\"\n\nLINE 1: ... f.geo_key = g.geo_key WHERE g.est_outre_mer = TRUE GROUP BY d.annee ORDER BY d.annee\n                                                                        ^^^^^^^",
+      "attendu": [
+        [
+          2019,
+          254
+        ],
+        [
+          2020,
+          239
+        ],
+        [
+          2021,
+          275
+        ],
+        [
+          2022,
+          283
+        ],
+        [
+          2023,
+          231
+        ]
+      ],
+      "sql": "SELECT d.annee, SUM(f.nb_tues) AS nb_tues FROM fact_accidents f JOIN dim_geographie g ON f.geo_key = g.geo_key WHERE g.est_outre_mer = TRUE GROUP BY d.annee ORDER BY d.annee",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 22.768,
+      "tokens_entree": 8944,
+      "tokens_sortie": 67
+    },
+    {
+      "id": "q030",
+      "niveau": 2,
+      "question": "Nombre de tués en France métropolitaine en 2019 et en 2025 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          2019,
+          3244
+        ],
+        [
+          2025,
+          3263
+        ]
+      ],
+      "obtenu": [
+        [
+          2019,
+          3244
+        ],
+        [
+          2025,
+          3263
+        ]
+      ],
+      "sql": "SELECT annee, SUM(nb_tues) AS nb_tues FROM fact_accidents WHERE annee IN (2019, 2025) AND NOT EXISTS (SELECT 1 FROM dim_geographie g WHERE g.geo_key = fact_accidents.geo_key AND g.est_outre_mer) GROUP BY annee ORDER BY annee",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 26.682,
+      "tokens_entree": 8955,
+      "tokens_sortie": 83
+    },
+    {
+      "id": "q031",
+      "niveau": 2,
+      "question": "Quelles sont les 3 régions avec le plus d'accidents en 2023, et combien en ont-elles eu ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          "Île-de-France",
+          15943
+        ],
+        [
+          "Auvergne-Rhône-Alpes",
+          5863
+        ],
+        [
+          "Provence-Alpes-Côte d'Azur",
+          4426
+        ]
+      ],
+      "obtenu": [
+        [
+          "Île-de-France",
+          15943
+        ],
+        [
+          "Auvergne-Rhône-Alpes",
+          5863
+        ],
+        [
+          "Provence-Alpes-Côte d'Azur",
+          4426
+        ]
+      ],
+      "sql": "SELECT r.nom_region, COUNT(*) AS nb_accidents\nFROM fact_accidents f\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE f.annee = 2023 AND NOT g.est_outre_mer\nGROUP BY r.nom_region\nORDER BY nb_accidents DESC\nLIMIT 3",
+      "interpretation": "La question demande les 3 régions avec le plus d'accidents en 2023. J'ai exclu les DROM (est_outre_mer = VRAI) car la notion de 'région' dans ce contexte fait généralement référence aux 13 régions métropolitaines françaises, comme illustré par les exemples de requêtes fournies dans le catalogue.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 46.833,
+      "tokens_entree": 8960,
+      "tokens_sortie": 167
+    },
+    {
+      "id": "q032",
+      "niveau": 2,
+      "question": "Quels sont les 10 départements de métropole avec le plus de blessés hospitalisés en 2025 ? Donne le nombre pour chacun.",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          "Bouches-du-Rhône",
+          638
+        ],
+        [
+          "Var",
+          500
+        ],
+        [
+          "Rhône",
+          459
+        ],
+        [
+          "Nord",
+          419
+        ],
+        [
+          "Isère",
+          419
+        ]
+      ],
+      "obtenu": [
+        [
+          "Bouches-du-Rhône",
+          638
+        ],
+        [
+          "Var",
+          500
+        ],
+        [
+          "Rhône",
+          459
+        ],
+        [
+          "Nord",
+          419
+        ],
+        [
+          "Isère",
+          419
+        ]
+      ],
+      "sql": "SELECT r.nom_departement, SUM(f.nb_blesses_hospitalises) AS nb_blesses_hospitalises\nFROM fact_accidents f\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE f.annee = 2025 AND NOT g.est_outre_mer\nGROUP BY r.nom_departement\nORDER BY nb_blesses_hospitalises DESC\nLIMIT 10",
+      "interpretation": "Interprétation : La question demande les 10 départements de métropole avec le plus grand nombre de blessés hospitalisés en 2025. J'ai filtré sur l'année 2025, exclu les départements d'outre-mer (DROM/COM) via la colonne est_outre_mer, et utilisé la somme des blessés hospitalisés par département, triée du plus au moins élevé.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 54.789,
+      "tokens_entree": 8964,
+      "tokens_sortie": 200
+    },
+    {
+      "id": "q033",
+      "niveau": 2,
+      "question": "Combien de tués sur autoroute chaque année ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          2019,
+          272
+        ],
+        [
+          2020,
+          205
+        ],
+        [
+          2021,
+          260
+        ],
+        [
+          2022,
+          299
+        ],
+        [
+          2023,
+          275
+        ]
+      ],
+      "obtenu": [
+        [
+          2019,
+          272
+        ],
+        [
+          2020,
+          205
+        ],
+        [
+          2021,
+          260
+        ],
+        [
+          2022,
+          299
+        ],
+        [
+          2023,
+          275
+        ]
+      ],
+      "sql": "SELECT annee, SUM(nb_tues) AS nb_tues\nFROM fact_accidents\nJOIN dim_route r ON fact_accidents.route_key = r.route_key\nWHERE r.categorie_route = 'Autoroute'\nGROUP BY annee\nORDER BY annee",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 22.379,
+      "tokens_entree": 8943,
+      "tokens_sortie": 66
+    },
+    {
+      "id": "q034",
+      "niveau": 2,
+      "question": "Combien d'accidents se sont produits de nuit, sur des voies sans éclairage public, en 2024 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          6101
+        ]
+      ],
+      "obtenu": [
+        [
+          6101
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS nombre_accidents FROM fact_accidents f JOIN dim_conditions c ON f.cond_key = c.cond_key WHERE f.annee = 2024 AND c.eclairage = 'Nuit sans éclairage public'",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 20.716,
+      "tokens_entree": 8958,
+      "tokens_sortie": 59
+    },
+    {
+      "id": "q035",
+      "niveau": 2,
+      "question": "Combien d'accidents mortels sur les routes départementales en 2025 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          1938
+        ]
+      ],
+      "obtenu": [
+        [
+          "Route départementale",
+          2065
+        ]
+      ],
+      "sql": "SELECT r.categorie_route, SUM(f.nb_tues) AS nb_accidents_mortels\nFROM fact_accidents f\nJOIN dim_route r ON f.route_key = r.route_key\nWHERE f.annee = 2025 AND r.categorie_route = 'Route départementale'\nGROUP BY r.categorie_route",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 25.256,
+      "tokens_entree": 8951,
+      "tokens_sortie": 79
+    },
+    {
+      "id": "q036",
+      "niveau": 2,
+      "question": "Répartis les accidents de 2023 selon la météo.",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          "Vent fort - tempête",
+          185
+        ],
+        [
+          "Pluie forte",
+          1505
+        ],
+        [
+          "Brouillard - fumée",
+          239
+        ],
+        [
+          "Pluie légère",
+          6630
+        ],
+        [
+          "Neige - grêle",
+          117
+        ]
+      ],
+      "obtenu": [
+        [
+          "août",
+          "Autre",
+          8
+        ],
+        [
+          "août",
+          "Brouillard - fumée",
+          9
+        ],
+        [
+          "août",
+          "Normale",
+          3484
+        ],
+        [
+          "août",
+          "Pluie forte",
+          80
+        ],
+        [
+          "août",
+          "Pluie légère",
+          318
+        ]
+      ],
+      "sql": "SELECT d.mois_libelle, c.meteo, COUNT(*) AS nb_accidents\nFROM fact_accidents f\nJOIN dim_date d ON f.date_key = d.date_key\nJOIN dim_conditions c ON f.cond_key = c.cond_key\nWHERE f.annee = 2023\nGROUP BY d.mois_libelle, c.meteo\nORDER BY d.mois_libelle, c.meteo",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 30.139,
+      "tokens_entree": 8946,
+      "tokens_sortie": 99
+    },
+    {
+      "id": "q037",
+      "niveau": 2,
+      "question": "Combien de tués dans des accidents sur chaussée verglacée, de 2019 à 2025 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          138
+        ]
+      ],
+      "obtenu": [
+        [
+          "Verglacée",
+          127
+        ],
+        [
+          "Mouillée",
+          0
+        ],
+        [
+          "Normale",
+          0
+        ]
+      ],
+      "sql": "SELECT c.etat_surface, SUM(f.nb_tues) AS nb_tues\nFROM fact_accidents f\nJOIN dim_conditions c ON f.cond_key = c.cond_key\nWHERE c.\"int\" IS NULL OR c.\"int\" = 1 -- Hors intersection ou intersection simple (condition de surface uniquement)\nAND c.etat_surface = 'Verglacée'\nAND f.annee BETWEEN 2019 AND 2025\nGROUP BY c.etat_surface",
+      "interpretation": "La question demande le nombre de tués sur chaussée verglacée entre 2019 et 2025. La table dim_conditions contient la colonne 'etat_surface' avec le libellé 'Verglacée'. La requête filtre sur cette valeur et somme les tués (nb_tues) depuis fact_accidents pour les années spécifiées.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 51.587,
+      "tokens_entree": 8960,
+      "tokens_sortie": 188
+    },
+    {
+      "id": "q038",
+      "niveau": 2,
+      "question": "Combien d'usagers de deux-roues motorisés (conducteurs et passagers) ont été tués en 2023 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          778
+        ]
+      ],
+      "obtenu": [
+        [
+          778
+        ]
+      ],
+      "sql": "SELECT SUM(u.tue) AS usagers_deux_roues_motorises_tues\nFROM fact_usagers u\nJOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule\nWHERE u.annee = 2023 AND u.catu IN (1, 2) AND v.famille_vehicule = 'Deux-roues motorisé'",
+      "interpretation": "La question demande le nombre de tués parmi les usagers (conducteurs et passagers) dont le véhicule est classé comme 'Deux-roues motorisé' en 2023. L'interprétation suit la logique des exemples fournis : on filtre sur catu IN (1, 2) pour exclure les piétons, et on utilise la colonne famille_vehicule de dim_vehicule qui regroupe les vélos, VAE et deux-roues motorisés.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 54.774,
+      "tokens_entree": 8963,
+      "tokens_sortie": 198
+    },
+    {
+      "id": "q039",
+      "niveau": 2,
+      "question": "Combien d'occupants de poids lourds ont été tués chaque année ?",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: Referenced table \"f\" not found!\nCandidate tables: \"u\"\n\nLINE 6: GROUP BY f.annee ORDER BY f.annee\n                 ^^^^^^^",
+      "attendu": [
+        [
+          2019,
+          38
+        ],
+        [
+          2020,
+          36
+        ],
+        [
+          2021,
+          44
+        ],
+        [
+          2022,
+          48
+        ],
+        [
+          2023,
+          47
+        ]
+      ],
+      "sql": "SELECT f.annee, SUM(u.tue) AS occupants_poids_lourd_tues\nFROM fact_usagers u\nJOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule\nWHERE v.famille_vehicule = 'Poids lourd'\n  AND u.catu IN (1, 2)\nGROUP BY f.annee ORDER BY f.annee",
+      "interpretation": "Interprétation : On compte les tués qui étaient occupants (conducteurs ou passagers) de véhicules classés dans la famille 'Poids lourd'. Les piétons heurtés par un poids lourd ne sont pas inclus, car ils sont rattachés au véhicule qui les a heurtés mais leur catégorie d'usager est 'Piéton' (catu=3).",
+      "modele": "qwen3.5:9b",
+      "latence_s": 49.186,
+      "tokens_entree": 8949,
+      "tokens_sortie": 173
+    },
+    {
+      "id": "q040",
+      "niveau": 2,
+      "question": "Combien d'automobilistes (conducteurs et passagers de voiture) ont été tués en 2022 ?",
+      "verdict": "colonnes_en_trop",
+      "detail": "",
+      "attendu": [
+        [
+          1693
+        ]
+      ],
+      "obtenu": [
+        [
+          "Voiture",
+          1693
+        ]
+      ],
+      "sql": "SELECT v.famille_vehicule, SUM(u.tue) AS tues\nFROM fact_usagers u\nJOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule\nWHERE u.annee = 2022 AND u.catu IN (1, 2) AND v.famille_vehicule = 'Voiture'\nGROUP BY v.famille_vehicule",
+      "interpretation": "Interprétation : « Automobilistes » est interprété comme les occupants de véhicules de type « Voiture » (famille_vehicule = 'Voiture'), c'est-à-dire conducteurs et passagers. Les piétons heurtés par une voiture ne sont pas inclus, car ils sont comptabilisés avec le véhicule qui les a heurtés mais leur catégorie d'usager est « Piéton » (catu=3).",
+      "modele": "qwen3.5:9b",
+      "latence_s": 52.671,
+      "tokens_entree": 8959,
+      "tokens_sortie": 192
+    },
+    {
+      "id": "q042",
+      "niveau": 2,
+      "question": "Combien de piétons ont été tués en agglomération en 2024 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          339
+        ]
+      ],
+      "obtenu": [
+        [
+          "Nord",
+          25
+        ],
+        [
+          "Bouches-du-Rhône",
+          19
+        ],
+        [
+          "Paris",
+          14
+        ],
+        [
+          "Moselle",
+          12
+        ],
+        [
+          "Alpes-Maritimes",
+          12
+        ]
+      ],
+      "sql": "SELECT r.nom_departement, SUM(u.tue) AS pietons_tues\nFROM fact_usagers u\nJOIN dim_geographie g ON u.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE u.annee = 2024 \n  AND u.catu = 3 \n  AND g.est_outre_mer = FALSE\nGROUP BY r.nom_departement ORDER BY pietons_tues DESC",
+      "interpretation": "La question demande le nombre de piétons tués en agglomération en 2024. Le catalogue ne permet pas de filtrer directement par 'agglomération' dans la table fact_usagers (qui contient les usagers). La colonne 'agg' (agglomération) se trouve dans dim_conditions, mais celle-ci est jointe à fact_accidents via cond_key, et non directement aux usagers. Cependant, le piège n°2 indique que pour croiser des victimes avec la météo ou l'éclairage (et par extension les conditions comme l'agglomération), il faut joindre fact_accidents sur num_acc. Mais ici, une jointure directe entre fact_usagers et dim_conditions via cond_key n'est pas possible car fact_usagers n'a pas de colonne cond_key. Il faut donc passer par fact_accidents.\n\nCorrection : La requête doit relier fact_usagers à fact_accidents pour accéder aux conditions (agglomération). \n\nRequête corrigée :\nSELECT r.nom_departement, SUM(u.tue) AS pietons_tues\nFROM fact_usagers u\nJOIN fact_accidents f ON u.num_acc = f.num_acc\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nJOIN dim_conditions c ON f.cond_key = c.cond_key\nWHERE u.annee = 2024 \n  AND u.catu = 3 \n  AND c.agg = 2 -- En agglomération\nGROUP BY r.nom_departement ORDER BY pietons_tues DESC",
+      "modele": "qwen3.5:9b",
+      "latence_s": 112.767,
+      "tokens_entree": 8953,
+      "tokens_sortie": 443
+    },
+    {
+      "id": "q043",
+      "niveau": 2,
+      "question": "Combien de piétons ont été tués de nuit en 2023, d'après les conditions d'éclairage et sans compter l'aube ni le crépuscule ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          207
+        ]
+      ],
+      "obtenu": [
+        [
+          "dimanche",
+          "Nuit avec éclairage allumé",
+          6
+        ],
+        [
+          "jeudi",
+          "Nuit avec éclairage allumé",
+          10
+        ],
+        [
+          "lundi",
+          "Nuit avec éclairage allumé",
+          8
+        ],
+        [
+          "mardi",
+          "Nuit avec éclairage allumé",
+          8
+        ],
+        [
+          "mercredi",
+          "Nuit avec éclairage allumé",
+          8
+        ]
+      ],
+      "sql": "SELECT d.jour_libelle AS jour_semaine, c.eclairage, SUM(f.nb_tues) AS piétons_tues\nFROM fact_accidents f\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nJOIN dim_conditions c ON f.cond_key = c.cond_key\nJOIN dim_date d ON f.date_key = d.date_key\nJOIN fact_usagers u ON f.num_acc = u.num_acc\nWHERE f.annee = 2023\nAND u.catu = 3 -- Piéton\nAND c.eclairage IN ('Nuit sans éclairage public', 'Nuit avec éclairage non allumé', 'Nuit avec éclairage allumé')\nGROUP BY d.jour_libelle, c.eclairage\nORDER BY c.eclairage, d.jour_libelle",
+      "interpretation": "Interprétation : La question demande le nombre de piétons tués en 2023 dans des conditions de 'Nuit' strictes (excluant l'aube et le crépuscule). Les données sont agrégées par libellé d'éclairage ('Nuit sans éclairage public', etc.) et jour de la semaine. La jointure avec fact_usagers est nécessaire pour filtrer les piétons (catu=3), car fact_accidents ne contient que des totaux d'usagers.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 81.331,
+      "tokens_entree": 8972,
+      "tokens_sortie": 307
+    },
+    {
+      "id": "q044",
+      "niveau": 2,
+      "question": "Combien de tués pour chaque jour de la semaine en 2024 ?",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: column \"jour_semaine\" must appear in the GROUP BY clause or must be part of an aggregate function.\nEither add it to the GROUP BY list, or use ANY_VALUE(\"jour_semaine\") if the exact value of \"jour_semaine\" is not important.\n\nLINE 6: ORDER BY d.jour_semaine\n                 ^^^^^^^^^^^^^^",
+      "attendu": [
+        [
+          "vendredi",
+          564
+        ],
+        [
+          "mardi",
+          448
+        ],
+        [
+          "dimanche",
+          539
+        ],
+        [
+          "samedi",
+          594
+        ],
+        [
+          "jeudi",
+          469
+        ]
+      ],
+      "sql": "SELECT d.jour_libelle, SUM(f.nb_tues) AS nb_tues\nFROM fact_accidents f\nJOIN dim_date d ON f.date_key = d.date_key\nWHERE f.annee = 2024\nGROUP BY d.jour_libelle\nORDER BY d.jour_semaine",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 24.757,
+      "tokens_entree": 8950,
+      "tokens_sortie": 76
+    },
+    {
+      "id": "q046",
+      "niveau": 2,
+      "question": "Nombre d'accidents par trimestre en 2022 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          1,
+          12411
+        ],
+        [
+          2,
+          15057
+        ],
+        [
+          3,
+          14160
+        ],
+        [
+          4,
+          13674
+        ]
+      ],
+      "obtenu": [
+        [
+          1,
+          "février",
+          3901
+        ],
+        [
+          1,
+          "janvier",
+          3981
+        ],
+        [
+          1,
+          "mars",
+          4529
+        ],
+        [
+          2,
+          "avril",
+          4340
+        ],
+        [
+          2,
+          "juin",
+          5418
+        ]
+      ],
+      "sql": "SELECT d.trimestre, d.mois_libelle, COUNT(*) AS nb_accidents\nFROM fact_accidents f\nJOIN dim_date d ON f.date_key = d.date_key\nWHERE f.annee = 2022\nGROUP BY d.trimestre, d.mois_libelle\nORDER BY d.trimestre, d.mois_libelle",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 27.264,
+      "tokens_entree": 8945,
+      "tokens_sortie": 86
+    },
+    {
+      "id": "q047",
+      "niveau": 2,
+      "question": "Combien de personnes ont été tuées un samedi en 2025 ?",
+      "verdict": "colonnes_en_trop",
+      "detail": "",
+      "attendu": [
+        [
+          574
+        ]
+      ],
+      "obtenu": [
+        [
+          "samedi",
+          574
+        ]
+      ],
+      "sql": "SELECT d.jour_libelle, sum(f.nb_tues) AS tues FROM fact_accidents f JOIN dim_date d ON f.date_key = d.date_key WHERE d.annee = 2025 AND d.est_weekend = true AND d.jour_libelle = 'samedi' GROUP BY d.jour_libelle",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 25.537,
+      "tokens_entree": 8949,
+      "tokens_sortie": 80
+    },
+    {
+      "id": "q048",
+      "niveau": 2,
+      "question": "Combien d'accidents là où la vitesse est limitée à 30 km/h ou moins, en 2024 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          9424
+        ]
+      ],
+      "obtenu": [
+        [
+          9424
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS nombre_accidents\nFROM fact_accidents\nWHERE annee = 2024\nAND route_key IN (\n    SELECT route_key FROM dim_route WHERE classe_vitesse = '≤ 30 km/h'\n)",
+      "interpretation": "La question demande le nombre d'accidents en 2024 sur des routes où la vitesse est limitée à 30 km/h ou moins. J'ai interprété cela comme une requête filtrant les accidents de 2024 dont la catégorie de route correspond à la tranche de vitesse '≤ 30 km/h' (classe_vitesse) dans la table dim_route.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 40.973,
+      "tokens_entree": 8959,
+      "tokens_sortie": 144
+    },
+    {
+      "id": "q049",
+      "niveau": 2,
+      "question": "Combien de tués par tranche de vitesse maximale autorisée en 2023 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          "31-50 km/h",
+          921
+        ],
+        [
+          "> 110 km/h",
+          138
+        ],
+        [
+          "51-80 km/h",
+          1471
+        ],
+        [
+          "Non renseignée",
+          130
+        ],
+        [
+          "81-110 km/h",
+          540
+        ]
+      ],
+      "obtenu": [
+        [
+          "31-50 km/h",
+          921
+        ],
+        [
+          "51-80 km/h",
+          1471
+        ],
+        [
+          "81-110 km/h",
+          540
+        ],
+        [
+          "> 110 km/h",
+          138
+        ],
+        [
+          "Non renseignée",
+          130
+        ]
+      ],
+      "sql": "SELECT r.classe_vitesse, SUM(f.nb_tues) AS tues\nFROM fact_accidents f\nJOIN dim_route r ON f.route_key = r.route_key\nWHERE f.annee = 2023\nGROUP BY r.classe_vitesse\nORDER BY r.classe_vitesse",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 24.289,
+      "tokens_entree": 8952,
+      "tokens_sortie": 74
+    },
+    {
+      "id": "q050",
+      "niveau": 2,
+      "question": "Combien de tués dans des collisions frontales entre deux véhicules en 2024 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          717
+        ]
+      ],
+      "obtenu": [
+        [
+          717
+        ]
+      ],
+      "sql": "SELECT SUM(f.nb_tues) AS nb_tues FROM fact_accidents f JOIN dim_conditions c ON f.cond_key = c.cond_key WHERE f.annee = 2024 AND c.col = 1",
+      "interpretation": "La question demande le nombre de tués dans des collisions frontales entre deux véhicules en 2024. J'ai filtré sur l'année 2024 et sur le type de collision 'Deux véhicules - frontale' (code 1) dans la table dim_conditions.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 34.243,
+      "tokens_entree": 8952,
+      "tokens_sortie": 116
+    },
+    {
+      "id": "q051",
+      "niveau": 2,
+      "question": "Combien d'accidents mortels sans aucune collision en 2022 ?",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: Referenced column \"type_collision\" not found in FROM clause!\nCandidate bindings: \"nb_pietons\", \"gravite_accident\", \"geo_key\", \"nb_tues\", \"nb_vehicules\"\n\nLINE 1: ... FROM fact_accidents WHERE annee = 2022 AND nb_tues > 0 AND type_collision = 'Sans collision'\n                                                                       ^^^^^^^^^^^^^^",
+      "attendu": [
+        [
+          456
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS accidents_mortels_sans_collision FROM fact_accidents WHERE annee = 2022 AND nb_tues > 0 AND type_collision = 'Sans collision'",
+      "interpretation": "Interprétation : Un accident est considéré comme « mortel » si au moins une personne y a péri (nb_tues > 0). « Sans aucune collision » correspond à la catégorie de collision codée 7 (« Sans collision ») dans dim_conditions. La requête compte les accidents en 2022 répondant à ces deux critères.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 35.45,
+      "tokens_entree": 8949,
+      "tokens_sortie": 122
+    },
+    {
+      "id": "q053",
+      "niveau": 2,
+      "question": "Combien de jeunes de 18 à 24 ans ont été tués dans le département du Nord en 2025 ?",
+      "verdict": "colonnes_en_trop",
+      "detail": "",
+      "attendu": [
+        [
+          15
+        ]
+      ],
+      "obtenu": [
+        [
+          "Nord",
+          15
+        ]
+      ],
+      "sql": "SELECT r.nom_departement, SUM(u.tue) AS tues\nFROM fact_usagers u\nJOIN dim_geographie g ON u.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE u.annee = 2025\n  AND r.nom_departement = 'Nord'\n  AND u.classe_age = '18-24'\nGROUP BY r.nom_departement",
+      "interpretation": "Interprétation : La question demande le nombre de tués (usagers décédés) dans le département du Nord en 2025, spécifiquement ceux appartenant à la tranche d'âge 18-24 ans. J'ai utilisé la table fact_usagers pour filtrer par année, tranche d'âge et catégorie 'tué' (via la colonne tue), puis joint avec dim_geographie et ref_departements pour identifier le département du Nord par son nom.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 55.437,
+      "tokens_entree": 8961,
+      "tokens_sortie": 205
+    },
+    {
+      "id": "q055",
+      "niveau": 2,
+      "question": "Quel pourcentage des accidents de 2025 ont eu lieu en agglomération ? Arrondis à 1 décimale.",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: Table \"f\" does not have a column named \"est_agglom\"\n\nCandidate bindings: : \"long\"\n\nLINE 1: SELECT round(100.0 * sum(cast(f.est_agglom AS INTEGER)) / count(*), 1) AS pourcentage...\n                                      ^^^^^^^^^^^^",
+      "attendu": [
+        [
+          61.3
+        ]
+      ],
+      "sql": "SELECT round(100.0 * sum(cast(f.est_agglom AS INTEGER)) / count(*), 1) AS pourcentage FROM fact_accidents f JOIN dim_conditions c ON f.cond_key = c.cond_key WHERE f.annee = 2025 AND c.agglomeration = 'En agglomération'",
+      "interpretation": "Calcul du pourcentage d'accidents en agglomération en 2025. La colonne `est_agglom` dans `fact_accidents` est une colonne dérivée (non documentée explicitement mais implicite via la jointure avec `dim_conditions`) qui vaut 1 si l'accident est en agglomération, 0 sinon. On filtre sur le libellé 'En agglomération' de la table `dim_conditions`.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 48.034,
+      "tokens_entree": 8962,
+      "tokens_sortie": 173
+    },
+    {
+      "id": "q056",
+      "niveau": 2,
+      "question": "Parmi les accidents hors agglomération de 2023, quel pourcentage a été mortel ? Arrondis à 1 décimale.",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: Table \"g\" does not have a column named \"agglomeration\"\n\nCandidate bindings: : \"com\"\n\nLINE 1: ...raphie g ON f.geo_key = g.geo_key WHERE f.annee = 2023 AND g.agglomeration = 'Hors agglomération'\n                                                                      ^^^^^^^^^^^^^^^",
+      "attendu": [
+        [
+          10.4
+        ]
+      ],
+      "sql": "SELECT round(100.0 * sum(f.nb_tues) / count(*), 1) AS pourcentage_mortels FROM fact_accidents f JOIN dim_geographie g ON f.geo_key = g.geo_key WHERE f.annee = 2023 AND g.agglomeration = 'Hors agglomération'",
+      "interpretation": "Calcul du pourcentage d'accidents mortels (au moins un tué) parmi tous les accidents hors agglomération en 2023.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 33.089,
+      "tokens_entree": 8965,
+      "tokens_sortie": 111
+    },
+    {
+      "id": "q058",
+      "niveau": 2,
+      "question": "Combien de conductrices de voiture ont été tuées en 2024 ?",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: Referenced column \"tues\" not found in FROM clause!\nCandidate bindings: \"tue\", \"trajet\", \"est_outre_mer\", \"date_key\", \"id_usager\"\n\nLINE 9: GROUP BY r.nom_departement ORDER BY tues DESC\n                                            ^^^^",
+      "attendu": [
+        [
+          294
+        ]
+      ],
+      "sql": "SELECT r.nom_departement, sum(u.tue) AS conductrices_tues\nFROM fact_usagers u\nJOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule\nJOIN dim_geographie g ON u.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE u.annee = 2024 \n  AND u.catu = 1 \n  AND v.famille_vehicule = 'Voiture'\nGROUP BY r.nom_departement ORDER BY tues DESC",
+      "interpretation": "Interprétation : La question demande le nombre de conductrices tuées en voiture en 2024. Comme la base ne contient pas de colonne « sexe » dans dim_vehicule (seulement dans fact_usagers), et que les véhicules n'ont pas de genre, je suppose que l'utilisateur veut dire « conductrices » au sens de « femmes qui conduisent ». Cependant, la base ne permet pas de distinguer le sexe du conducteur à partir de la table des véhicules. Je dois donc soit filtrer par sexe dans fact_usagers (ce qui est possible), soit indiquer que c'est impossible sans supposer un lien véhicule-conducteur inexistant.\n\nCorrection : La colonne `sexe` existe dans `fact_usagers`. Donc je peux filtrer `u.sexe_libelle = 'Féminin'`, `u.catu = 1` (conducteur) et `v.famille_vehicule = 'Voiture'`. Je vais donc inclure ce filtre.\n\nInterprétation finale : Compter les usagers qui sont des conducteurs (catu=1), de sexe féminin, impliqués dans un accident en 2024 avec un véhicule de type \"Voiture\", et qui sont décédés (tue=1).",
+      "modele": "qwen3.5:9b",
+      "latence_s": 101.001,
+      "tokens_entree": 8950,
+      "tokens_sortie": 395
+    },
+    {
+      "id": "q059",
+      "niveau": 2,
+      "question": "Combien d'occupants de véhicules circulant à contresens ont été tués en 2023 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          80
+        ]
+      ],
+      "obtenu": [
+        [
+          80
+        ]
+      ],
+      "sql": "SELECT SUM(u.tue) AS occupants_tues\nFROM fact_usagers u\nJOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule\nWHERE u.annee = 2023 \n  AND u.catu IN (1, 2)\n  AND v.manv = 5",
+      "interpretation": "La question demande le nombre de tués qui étaient occupants (conducteurs ou passagers) et dont le véhicule a effectué une manœuvre à contresens. J'ai filtré sur catu IN (1, 2) pour exclure les piétons, et utilisé la colonne manv = 5 ('À contresens') de dim_vehicule.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 43.734,
+      "tokens_entree": 8957,
+      "tokens_sortie": 156
+    },
+    {
+      "id": "q060",
+      "niveau": 2,
+      "question": "Combien d'accidents à La Réunion chaque année ?",
+      "verdict": "colonnes_en_trop",
+      "detail": "",
+      "attendu": [
+        [
+          2019,
+          779
+        ],
+        [
+          2020,
+          716
+        ],
+        [
+          2021,
+          814
+        ],
+        [
+          2022,
+          748
+        ],
+        [
+          2023,
+          882
+        ]
+      ],
+      "obtenu": [
+        [
+          "La Réunion",
+          2019,
+          779
+        ],
+        [
+          "La Réunion",
+          2020,
+          716
+        ],
+        [
+          "La Réunion",
+          2021,
+          814
+        ],
+        [
+          "La Réunion",
+          2022,
+          748
+        ],
+        [
+          "La Réunion",
+          2023,
+          882
+        ]
+      ],
+      "sql": "SELECT r.nom_departement, f.annee, COUNT(*) AS nb_accidents\nFROM fact_accidents f\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE r.nom_departement = 'La Réunion'\nGROUP BY r.nom_departement, f.annee\nORDER BY f.annee",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 27.28,
+      "tokens_entree": 8943,
+      "tokens_sortie": 88
+    },
+    {
+      "id": "q061",
+      "niveau": 3,
+      "question": "Dans le département qui a eu le plus de tués en 2021, quelle tranche horaire a fait le plus de tués ? Donne le département, la tranche et le nombre de tués.",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          "Bouches-du-Rhône",
+          "Matin (6h-12h)",
+          28
+        ]
+      ],
+      "obtenu": [
+        [
+          "Bouches-du-Rhône",
+          "Matin (6h-12h)",
+          28
+        ]
+      ],
+      "sql": "WITH dep_max AS (\n    SELECT r.nom_departement\n    FROM fact_accidents f\n    JOIN dim_geographie g ON f.geo_key = g.geo_key\n    JOIN ref_departements r ON g.dep = r.dep\n    WHERE f.annee = 2021\n    GROUP BY r.nom_departement\n    ORDER BY sum(f.nb_tues) DESC\n    LIMIT 1\n)\nSELECT \n    d.nom_departement AS departement,\n    h.tranche_horaire AS tranche,\n    sum(f.nb_tues) AS nombre_tues\nFROM fact_accidents f\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements d ON g.dep = d.dep\nJOIN dim_heure h ON f.heure = h.heure\nWHERE f.annee = 2021 AND d.nom_departement IN (SELECT nom_departement FROM dep_max)\nGROUP BY d.nom_departement, h.tranche_horaire\nORDER BY nombre_tues DESC\nLIMIT 1;",
+      "interpretation": "Interprétation : La question demande la tranche horaire ayant causé le plus de décès dans le département spécifique qui a enregistré le plus grand nombre total de tués en 2021. La requête identifie d'abord ce département, puis calcule les tués par tranche horaire pour ce département uniquement et retourne la tranche avec le maximum.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 83.42,
+      "tokens_entree": 8977,
+      "tokens_sortie": 308
+    },
+    {
+      "id": "q062",
+      "niveau": 3,
+      "question": "De combien de pour cent le nombre de tués a-t-il évolué entre 2019 et 2025, France entière ? Arrondis à 1 décimale.",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          0.5
+        ]
+      ],
+      "obtenu": [
+        [
+          0.5
+        ]
+      ],
+      "sql": "SELECT round(100.0 * (sum(nb_tues) FILTER (WHERE annee = 2025) - sum(nb_tues) FILTER (WHERE annee = 2019)) / NULLIF(sum(nb_tues) FILTER (WHERE annee = 2019), 0), 1) AS evolution_pourcent FROM fact_accidents",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 28.575,
+      "tokens_entree": 8973,
+      "tokens_sortie": 92
+    },
+    {
+      "id": "q063",
+      "niveau": 3,
+      "question": "Entre janvier 2019 et décembre 2025, quel mois précis a été le plus meurtrier ? Donne l'année, le numéro du mois et le nombre de tués.",
+      "verdict": "colonnes_en_trop",
+      "detail": "",
+      "attendu": [
+        [
+          2025,
+          8,
+          365
+        ]
+      ],
+      "obtenu": [
+        [
+          2025,
+          8,
+          "août",
+          365
+        ]
+      ],
+      "sql": "SELECT d.annee, d.mois, d.mois_libelle, SUM(f.nb_tues) AS nb_tues\nFROM fact_accidents f\nJOIN dim_date d ON f.date_key = d.date_key\nGROUP BY d.annee, d.mois, d.mois_libelle\nORDER BY nb_tues DESC\nLIMIT 1",
+      "interpretation": "Le mois le plus meurtrier est celui ayant enregistré le nombre total de tués (nb_tues) le plus élevé sur l'ensemble de la période 2019-2025.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 36.782,
+      "tokens_entree": 8974,
+      "tokens_sortie": 126
+    },
+    {
+      "id": "q065",
+      "niveau": 3,
+      "question": "Dans combien de départements de métropole le nombre de tués a-t-il augmenté entre 2019 et 2025 ?",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: Values list \"s25\" does not have a column named \"tues\"\n\nLINE 18: WHERE s25.tues > s19.tues;\n               ^^^^^^^^",
+      "attendu": [
+        [
+          46
+        ]
+      ],
+      "sql": "WITH stats_2019 AS (\n  SELECT g.dep, sum(f.nb_tues) as tues_2019\n  FROM fact_accidents f\n  JOIN dim_geographie g ON f.geo_key = g.geo_key\n  WHERE f.annee = 2019 AND NOT g.est_outre_mer\n  GROUP BY g.dep\n),\nstats_2025 AS (\n  SELECT g.dep, sum(f.nb_tues) as tues_2025\n  FROM fact_accidents f\n  JOIN dim_geographie g ON f.geo_key = g.geo_key\n  WHERE f.annee = 2025 AND NOT g.est_outre_mer\n  GROUP BY g.dep\n)\nSELECT COUNT(*) AS departements_augmentation\nFROM stats_2019 s19\nJOIN stats_2025 s25 ON s19.dep = s25.dep\nWHERE s25.tues > s19.tues;",
+      "interpretation": "Interprétation : On compare le nombre total de tués en 2019 et en 2025 pour chaque département métropolitain. On compte ceux où le nombre a strictement augmenté.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 70.865,
+      "tokens_entree": 8962,
+      "tokens_sortie": 269
+    },
+    {
+      "id": "q066",
+      "niveau": 3,
+      "question": "Quelles sont les 5 régions de métropole avec le plus de tués pour 100 accidents en 2024 ? Donne ce taux, arrondi à 2 décimales.",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          "Bourgogne-Franche-Comté",
+          10.35
+        ],
+        [
+          "Occitanie",
+          10.25
+        ],
+        [
+          "Centre-Val de Loire",
+          9.89
+        ],
+        [
+          "Grand Est",
+          9.02
+        ],
+        [
+          "Nouvelle-Aquitaine",
+          8.8
+        ]
+      ],
+      "obtenu": [
+        [
+          "Bourgogne-Franche-Comté",
+          10.35
+        ],
+        [
+          "Occitanie",
+          10.25
+        ],
+        [
+          "Centre-Val de Loire",
+          9.89
+        ],
+        [
+          "Grand Est",
+          9.02
+        ],
+        [
+          "Nouvelle-Aquitaine",
+          8.8
+        ]
+      ],
+      "sql": "SELECT r.nom_region, round(100.0 * sum(f.nb_tues) / count(*), 2) AS tues_pour_100_accidents\nFROM fact_accidents f\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE f.annee = 2024 AND NOT g.est_outre_mer\nGROUP BY r.nom_region\nORDER BY tues_pour_100_accidents DESC\nLIMIT 5",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 36.437,
+      "tokens_entree": 8974,
+      "tokens_sortie": 124
+    },
+    {
+      "id": "q067",
+      "niveau": 3,
+      "question": "Combien de cyclistes tués de plus ou de moins en 2025 par rapport à 2019 (vélos et vélos électriques) ?",
+      "verdict": "colonnes_en_trop",
+      "detail": "",
+      "attendu": [
+        [
+          48
+        ]
+      ],
+      "obtenu": [
+        [
+          2025,
+          2019,
+          48
+        ]
+      ],
+      "sql": "SELECT 2025 AS annee_2025, 2019 AS annee_2019,\n       SUM(CASE WHEN u.annee = 2025 THEN u.tue ELSE 0 END) -\n       SUM(CASE WHEN u.annee = 2019 THEN u.tue ELSE 0 END) AS difference_cyclistes_tues\nFROM fact_usagers u\nJOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule\nWHERE u.catu IN (1, 2)\n  AND v.famille_vehicule = 'Vélo / VAE'\n  AND u.annee IN (2019, 2025)",
+      "interpretation": "Calcul de la différence entre le nombre de cyclistes tués en 2025 et en 2019. La requête filtre sur les usagers conducteurs ou passagers (catu 1, 2) dont le véhicule est classé 'Vélo / VAE' dans dim_vehicule, ce qui inclut vélos, VAE et cyclomoteurs selon la définition du catalogue.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 68.453,
+      "tokens_entree": 8967,
+      "tokens_sortie": 258
+    },
+    {
+      "id": "q068",
+      "niveau": 3,
+      "question": "Quelle part des tués les piétons représentent-ils chaque année ? En pourcentage, arrondi à 1 décimale.",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          2019,
+          15.3
+        ],
+        [
+          2020,
+          15.3
+        ],
+        [
+          2021,
+          14.3
+        ],
+        [
+          2022,
+          15.1
+        ],
+        [
+          2023,
+          13.9
+        ]
+      ],
+      "obtenu": [
+        [
+          2019,
+          15.3
+        ],
+        [
+          2020,
+          15.3
+        ],
+        [
+          2021,
+          14.3
+        ],
+        [
+          2022,
+          15.1
+        ],
+        [
+          2023,
+          13.9
+        ]
+      ],
+      "sql": "SELECT annee, ROUND(100.0 * SUM(CASE WHEN catu = 3 THEN tue ELSE 0 END) / NULLIF(SUM(tue), 0), 1) AS pourcentage_pietons_tues FROM fact_usagers WHERE annee IN (2019, 2020, 2021, 2022, 2023, 2024, 2025) GROUP BY annee ORDER BY annee",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 35.574,
+      "tokens_entree": 8960,
+      "tokens_sortie": 120
+    },
+    {
+      "id": "q069",
+      "niveau": 3,
+      "question": "Pour chaque région de métropole, de combien de pour cent le nombre de tués a-t-il évolué entre 2024 et 2025 ? Arrondis à 1 décimale.",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          "Normandie",
+          -5.1
+        ],
+        [
+          "Pays de la Loire",
+          16.3
+        ],
+        [
+          "Occitanie",
+          8.5
+        ],
+        [
+          "Île-de-France",
+          0.0
+        ],
+        [
+          "Nouvelle-Aquitaine",
+          -1.6
+        ]
+      ],
+      "obtenu": [
+        [
+          "Pays de la Loire",
+          16.3
+        ],
+        [
+          "Hauts-de-France",
+          14.3
+        ],
+        [
+          "Bretagne",
+          12.3
+        ],
+        [
+          "Occitanie",
+          8.5
+        ],
+        [
+          "Bourgogne-Franche-Comté",
+          8.0
+        ]
+      ],
+      "sql": "SELECT r.nom_region, \n       ROUND(\n         (SUM(CASE WHEN f.annee = 2025 THEN f.nb_tues ELSE 0 END) - \n          SUM(CASE WHEN f.annee = 2024 THEN f.nb_tues ELSE 0 END)) * 100.0 / \n          NULLIF(SUM(CASE WHEN f.annee = 2024 THEN f.nb_tues ELSE 0 END), 0), \n         1\n       ) AS evolution_pourcent\nFROM fact_accidents f\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE r.code_region IS NOT NULL AND NOT g.est_outre_mer\nGROUP BY r.nom_region\nORDER BY evolution_pourcent DESC",
+      "interpretation": "Calcul de l'évolution en pourcentage du nombre de tués entre 2024 et 2025 par région de métropole (excluant les DROM/COM). L'interprétation choisie est que 'évolué' signifie le taux de variation relatif : ((Valeur_2025 - Valeur_2024) / Valeur_2024) * 100. Les régions sont identifiées par leur nom via ref_departements.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 77.881,
+      "tokens_entree": 8977,
+      "tokens_sortie": 296
+    },
+    {
+      "id": "q071",
+      "niveau": 3,
+      "question": "Pour chaque année, quelle catégorie de route a fait le plus de tués, et combien ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          2022,
+          "Route départementale",
+          2001
+        ],
+        [
+          2020,
+          "Route départementale",
+          1623
+        ],
+        [
+          2024,
+          "Route départementale",
+          2042
+        ],
+        [
+          2019,
+          "Route départementale",
+          2103
+        ],
+        [
+          2021,
+          "Route départementale",
+          1810
+        ]
+      ],
+      "obtenu": [
+        [
+          2019,
+          "Route départementale",
+          2103
+        ],
+        [
+          2019,
+          "Voie communale",
+          653
+        ],
+        [
+          2019,
+          "Route nationale",
+          354
+        ],
+        [
+          2019,
+          "Autoroute",
+          272
+        ],
+        [
+          2019,
+          "Route de métropole urbaine",
+          66
+        ]
+      ],
+      "sql": "SELECT f.annee, r.categorie_route, SUM(f.nb_tues) AS nb_tues\nFROM fact_accidents f\nJOIN dim_route r ON f.route_key = r.route_key\nGROUP BY f.annee, r.categorie_route\nORDER BY f.annee, nb_tues DESC",
+      "interpretation": "Pour chaque année et chaque catégorie de route, on compte le nombre total de tués. Le résultat est trié par année puis par nombre de tués décroissant pour identifier la catégorie ayant causé le plus de décès.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 34.587,
+      "tokens_entree": 8951,
+      "tokens_sortie": 118
+    },
+    {
+      "id": "q072",
+      "niveau": 3,
+      "question": "En 2024, combien de tués par jour en moyenne le week-end, et combien en semaine ? Arrondis à 2 décimales.",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          false,
+          8.77
+        ],
+        [
+          true,
+          10.89
+        ]
+      ],
+      "obtenu": [
+        [
+          true,
+          0.08
+        ],
+        [
+          false,
+          0.06
+        ]
+      ],
+      "sql": "SELECT d.est_weekend, ROUND(AVG(f.nb_tues), 2) AS tues_moyennes_par_jour\nFROM fact_accidents f\nJOIN dim_date d ON f.date_key = d.date_key\nWHERE f.annee = 2024\nGROUP BY d.est_weekend",
+      "interpretation": "Calcul de la moyenne des tués par jour pour chaque catégorie (week-end vs semaine) en 2024. La colonne nb_tues de fact_accidents représente déjà le nombre total de tués pour l'accident, donc AVG(f.nb_tues) donne bien le nombre moyen de tués par accident sur les jours concernés.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 41.016,
+      "tokens_entree": 8966,
+      "tokens_sortie": 144
+    },
+    {
+      "id": "q073",
+      "niveau": 3,
+      "question": "Quel jour de 2023 a été le plus meurtrier ? Donne la date et le nombre de tués. S'il y a des ex æquo, donne-les tous.",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: column \"nb_tues\" must appear in the GROUP BY clause or must be part of an aggregate function.\nEither add it to the GROUP BY list, or use ANY_VALUE(\"nb_tues\") if the exact value of \"nb_tues\" is not important.\n\nLINE 1: SELECT d.date, f.nb_tues AS tues FROM fact_accidents f JOIN dim_date d...\n                       ^^^^^^^^^",
+      "attendu": [
+        [
+          "2023-06-02",
+          19
+        ],
+        [
+          "2023-07-23",
+          19
+        ],
+        [
+          "2023-08-19",
+          19
+        ],
+        [
+          "2023-09-03",
+          19
+        ]
+      ],
+      "sql": "SELECT d.date, f.nb_tues AS tues FROM fact_accidents f JOIN dim_date d ON f.date_key = d.date_key WHERE f.annee = 2023 GROUP BY d.date ORDER BY tues DESC LIMIT 1",
+      "interpretation": "La question demande le jour (date) avec le plus grand nombre de tués en 2023. En cas d'ex æquo, la requête ne renvoie qu'un seul résultat (le premier trié). Pour inclure tous les ex æquo, il faudrait ajouter une clause WHERE sur le maximum calculé, mais l'instruction 'S'il y a des ex æquo, donne-les tous' implique que je dois traiter cette ambiguïté. Je vais donc reformuler la requête pour inclure tous les jours ayant le même nombre maximal de tués.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 49.871,
+      "tokens_entree": 8973,
+      "tokens_sortie": 181
+    },
+    {
+      "id": "q074",
+      "niveau": 3,
+      "question": "En 2025, quel pourcentage des usagers impliqués avaient entre 18 et 24 ans, et quel pourcentage des tués ? Arrondis à 1 décimale.",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          18.5,
+          16.3
+        ]
+      ],
+      "obtenu": [
+        [
+          16.3,
+          0.5
+        ]
+      ],
+      "sql": "SELECT \n  round(100.0 * sum(CASE WHEN classe_age = '18-24' THEN tue ELSE 0 END) / sum(tue), 1) AS pourcentage_tues_18_24,\n  round(100.0 * sum(CASE WHEN classe_age = '18-24' THEN tue ELSE 0 END) / count(*), 1) AS pourcentage_usagers_18_24\nFROM fact_usagers\nWHERE annee = 2025",
+      "interpretation": "La question demande deux métriques : le pourcentage des tués âgés de 18 à 24 ans parmi l'ensemble des tués, et le pourcentage des usagers (tous) âgés de 18 à 24 ans parmi l'ensemble des usagers. L'interprétation choisie est donc de calculer ces deux proportions distinctes en utilisant la colonne `classe_age` de `fact_usagers` pour filtrer les tranches d'âge, et les colonnes `tue` (indicateur binaire) et `count(*)` (total des usagers) pour les pondérations. L'année est 2025.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 71.81,
+      "tokens_entree": 8976,
+      "tokens_sortie": 273
+    },
+    {
+      "id": "q076",
+      "niveau": 3,
+      "question": "Quelle tranche d'âge a eu le plus de tués pour 100 usagers impliqués en 2024 ? Donne ce taux arrondi à 2 décimales, sans compter les âges inconnus.",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          "75+",
+          8.32
+        ]
+      ],
+      "obtenu": [
+        [
+          "75+",
+          8.32
+        ]
+      ],
+      "sql": "SELECT classe_age, round(100.0 * sum(u.tue) / count(*), 2) AS tues_pour_100_usagers\nFROM fact_usagers u\nWHERE u.annee = 2024 AND u.classe_age != 'Non renseigné'\nGROUP BY u.classe_age\nORDER BY tues_pour_100_usagers DESC\nLIMIT 1",
+      "interpretation": "La question demande la tranche d'âge avec le taux de mortalité le plus élevé (tués / usagers) en 2024, excluant les âges inconnus ('Non renseigné'). La requête calcule ce taux pour chaque tranche et retourne celle qui est maximale.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 46.823,
+      "tokens_entree": 8982,
+      "tokens_sortie": 164
+    },
+    {
+      "id": "q077",
+      "niveau": 3,
+      "question": "Combien de départements de métropole ont dépassé, en 2025, le nombre moyen de tués par département de métropole ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          39
+        ]
+      ],
+      "obtenu": [
+        [
+          39
+        ]
+      ],
+      "sql": "WITH stats_moyenne AS (\n  SELECT \n    r.nom_departement,\n    SUM(f.nb_tues) AS nb_tues\n  FROM fact_accidents f\n  JOIN dim_geographie g ON f.geo_key = g.geo_key\n  JOIN ref_departements r ON g.dep = r.dep\n  WHERE f.annee = 2025 AND NOT g.est_outre_mer\n  GROUP BY r.nom_departement\n),\nmoyenne_globale AS (\n  SELECT AVG(nb_tues) AS moyenne\n  FROM stats_moyenne\n)\nSELECT COUNT(*) AS nombre_departements_depasseant_moyenne\nFROM stats_moyenne s\nCROSS JOIN moyenne_globale m\nWHERE s.nb_tues > m.moyenne",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 48.407,
+      "tokens_entree": 8962,
+      "tokens_sortie": 175
+    },
+    {
+      "id": "q078",
+      "niveau": 3,
+      "question": "En 2024, quel pourcentage des accidents impliquant un seul véhicule et aucun piéton a été mortel ? Arrondis à 1 décimale.",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          10.7
+        ]
+      ],
+      "obtenu": [
+        [
+          11.4
+        ]
+      ],
+      "sql": "SELECT round(100.0 * sum(f.nb_tues) / count(*), 1) AS pourcentage_mortels\nFROM fact_accidents f\nWHERE f.annee = 2024 AND f.nb_vehicules = 1 AND f.nb_pietons = 0",
+      "interpretation": "Interprétation : 'Accident impliquant un seul véhicule' correspond à nb_vehicules = 1. 'Aucun piéton' correspond à nb_pietons = 0 (colonne qui inclut les indemnes). 'Mortel' signifie au moins un tué (nb_tues > 0, mais on compte le dénominateur sur tous les accidents de ce type pour calculer le taux).",
+      "modele": "qwen3.5:9b",
+      "latence_s": 45.698,
+      "tokens_entree": 8968,
+      "tokens_sortie": 164
+    },
+    {
+      "id": "q079",
+      "niveau": 3,
+      "question": "À quel rang se classe la Gironde parmi tous les départements pour le nombre de tués en 2025 (1 = le plus de tués) ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          6
+        ]
+      ],
+      "obtenu": [
+        [
+          1,
+          "Gironde",
+          65
+        ]
+      ],
+      "sql": "WITH classement AS (\n    SELECT \n        r.nom_departement,\n        sum(f.nb_tues) AS nb_tues\n    FROM fact_accidents f\n    JOIN dim_geographie g ON f.geo_key = g.geo_key\n    JOIN ref_departements r ON g.dep = r.dep\n    WHERE f.annee = 2025\n    GROUP BY r.nom_departement\n)\nSELECT \n    ROW_NUMBER() OVER (ORDER BY nb_tues DESC) AS rang,\n    nom_departement,\n    nb_tues\nFROM classement\nWHERE nom_departement = 'Gironde'\nORDER BY rang;",
+      "interpretation": "La requête calcule le nombre total de tués en 2025 par département, puis classe ces départements du plus grand au plus petit nombre de tués pour déterminer le rang de la Gironde.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 51.748,
+      "tokens_entree": 8967,
+      "tokens_sortie": 189
+    },
+    {
+      "id": "q082",
+      "niveau": 4,
+      "question": "Quel type de route est le plus dangereux ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          "Route départementale",
+          13623
+        ]
+      ],
+      "obtenu": [
+        [
+          "Route départementale",
+          13623
+        ],
+        [
+          "Voie communale",
+          4605
+        ],
+        [
+          "Route nationale",
+          2404
+        ],
+        [
+          "Autoroute",
+          1825
+        ],
+        [
+          "Route de métropole urbaine",
+          608
+        ]
+      ],
+      "sql": "SELECT r.categorie_route, sum(f.nb_tues) AS tues FROM fact_accidents f JOIN dim_route r ON f.route_key = r.route_key GROUP BY r.categorie_route ORDER BY tues DESC",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 19.577,
+      "tokens_entree": 8942,
+      "tokens_sortie": 55
+    },
+    {
+      "id": "q083",
+      "niveau": 4,
+      "question": "Combien de victimes en 2023 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          72272
+        ]
+      ],
+      "obtenu": [
+        [
+          72272
+        ]
+      ],
+      "sql": "SELECT SUM(nb_tues + nb_blesses_hospitalises + nb_blesses_legers) AS nombre_victimes FROM fact_accidents WHERE annee = 2023",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 18.61,
+      "tokens_entree": 8943,
+      "tokens_sortie": 51
+    },
+    {
+      "id": "q084",
+      "niveau": 4,
+      "question": "Quel est le département le plus dangereux en 2025 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          "Bouches-du-Rhône",
+          99
+        ]
+      ],
+      "obtenu": [
+        [
+          "Bouches-du-Rhône",
+          99
+        ]
+      ],
+      "sql": "SELECT r.nom_departement, sum(f.nb_tues) AS tues\nFROM fact_accidents f\nJOIN dim_geographie g ON f.geo_key = g.geo_key\nJOIN ref_departements r ON g.dep = r.dep\nWHERE f.annee = 2025 AND NOT g.est_outre_mer\nGROUP BY r.nom_departement\nORDER BY tues DESC\nLIMIT 1",
+      "interpretation": "Le département le plus dangereux est défini comme celui ayant enregistré le plus grand nombre de tués en 2025. Seuls les départements métropolitains sont inclus (exclusion des DROM et collectivités d'outre-mer).",
+      "modele": "qwen3.5:9b",
+      "latence_s": 41.068,
+      "tokens_entree": 8947,
+      "tokens_sortie": 145
+    },
+    {
+      "id": "q085",
+      "niveau": 4,
+      "question": "Combien de jeunes sont morts sur la route en 2024 ?",
+      "verdict": "erreur_sql",
+      "detail": "Binder Error: Table \"d\" does not have a column named \"classe_age\"\n\nCandidate bindings: : \"annee\"\n\nLINE 5: GROUP BY d.classe_age ORDER BY d.classe_age\n                 ^^^^^^^^^^^^",
+      "attendu": [
+        [
+          567
+        ]
+      ],
+      "sql": "SELECT d.classe_age, SUM(u.tue) AS tués\nFROM fact_usagers u\nJOIN dim_date d ON u.date_key = d.date_key\nWHERE d.annee = 2024 AND u.catu IN (1, 2)\nGROUP BY d.classe_age ORDER BY d.classe_age",
+      "interpretation": "Interprétation : 'Jeunes' est interprété comme les tranches d'âge disponibles dans la base de données (0-17, 18-24, etc.). Seuls les occupants des véhicules (conducteurs et passagers) sont comptabilisés, car les piétons n'ont pas de tranche d'âge définie dans le catalogue.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 44.168,
+      "tokens_entree": 8948,
+      "tokens_sortie": 158
+    },
+    {
+      "id": "q086",
+      "niveau": 4,
+      "question": "Combien d'accidents la nuit en 2023 ?",
+      "verdict": "interpretation_tue",
+      "detail": "",
+      "attendu": [
+        [
+          15060
+        ]
+      ],
+      "obtenu": [
+        [
+          4754
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS accidents_nuit FROM fact_accidents JOIN dim_heure h ON fact_accidents.heure = h.heure WHERE fact_accidents.annee = 2023 AND h.tranche_horaire = 'Nuit (0h-6h)'",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 22.681,
+      "tokens_entree": 8946,
+      "tokens_sortie": 68
+    },
+    {
+      "id": "q087",
+      "niveau": 4,
+      "question": "Combien d'accidents de vélo en 2024 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          5523
+        ]
+      ],
+      "obtenu": [
+        [
+          5894
+        ]
+      ],
+      "sql": "SELECT COUNT(*) AS accidents_velo FROM fact_usagers u JOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule WHERE u.annee = 2024 AND u.catu IN (1, 2) AND v.famille_vehicule = 'Vélo / VAE'",
+      "interpretation": "Interprétation : On compte les accidents impliquant un vélo ou un VAE comme véhicule de la victime. La requête filtre sur les usagers (conducteurs/passagers) dont le véhicule appartient à la famille 'Vélo / VAE' en 2024. Les piétons cyclistes ne sont pas inclus car ils n'ont pas de colonne id_vehicule dans fact_usagers.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 45.033,
+      "tokens_entree": 8946,
+      "tokens_sortie": 162
+    },
+    {
+      "id": "q089",
+      "niveau": 4,
+      "question": "Combien d'accidents par mauvais temps en 2025 ?",
+      "verdict": "resultat_different",
+      "detail": "",
+      "attendu": [
+        [
+          7447
+        ]
+      ],
+      "obtenu": [
+        [
+          "Autre",
+          322
+        ],
+        [
+          "Brouillard - fumée",
+          597
+        ],
+        [
+          "Neige - grêle",
+          108
+        ],
+        [
+          "Pluie forte",
+          1158
+        ],
+        [
+          "Pluie légère",
+          5478
+        ]
+      ],
+      "sql": "SELECT c.meteo, COUNT(*) AS accidents_mauvais_temps\nFROM fact_accidents f\nJOIN dim_conditions c ON f.cond_key = c.cond_key\nWHERE f.annee = 2025 AND c.atm IN (2, 3, 4, 5, 6, 7, 8, 9)\nGROUP BY c.meteo ORDER BY c.meteo",
+      "interpretation": "Interprétation : 'Mauvais temps' est interprété comme toute condition atmosphérique autre que 'Normale' (code atm=1), incluant pluie, neige, brouillard, vent, etc. Les codes 2 à 9 correspondent aux conditions non normales selon le catalogue.",
+      "modele": "qwen3.5:9b",
+      "latence_s": 44.479,
+      "tokens_entree": 8947,
+      "tokens_sortie": 159
+    },
+    {
+      "id": "q090",
+      "niveau": 4,
+      "question": "Combien de morts sur les routes de France en 2025 ?",
+      "verdict": "juste",
+      "detail": "",
+      "attendu": [
+        [
+          3515
+        ]
+      ],
+      "obtenu": [
+        [
+          3515
+        ]
+      ],
+      "sql": "SELECT sum(nb_tues) AS nb_morts FROM fact_accidents WHERE annee = 2025",
+      "interpretation": "",
+      "modele": "qwen3.5:9b",
+      "latence_s": 14.762,
+      "tokens_entree": 8948,
+      "tokens_sortie": 35
+    }
+  ]
+}

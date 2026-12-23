@@ -21,3 +21,16 @@ SCHEMA_AGENT = "gold"
 # Golden set : golden.yaml sert au développement, golden_test.yaml une seule fois à la fin.
 CHEMIN_GOLDEN = RACINE / "eval" / "golden.yaml"
 CHEMIN_GOLDEN_TEST = RACINE / "eval" / "golden_test.yaml"
+DOSSIER_RESULTATS = RACINE / "eval" / "resultats"
+
+# Modèle et budgets. Le nom exact du modèle servi est enregistré avec chaque résultat.
+FOURNISSEUR = os.getenv("DATAPILOT_FOURNISSEUR", "ollama")
+MODELES = {"ollama": "qwen3.5:4b", "mistral": "mistral-small-latest"}
+
+# Ollama : le catalogue prend environ 9 000 tokens, le contexte doit le contenir en entier.
+OLLAMA_URL = os.getenv("DATAPILOT_OLLAMA_URL", "http://127.0.0.1:11434")
+OLLAMA_CONTEXTE = int(os.getenv("DATAPILOT_CONTEXTE", "16384"))
+OLLAMA_MAX_SORTIE = 1024
+
+DELAI_SQL_S = 10.0
+MAX_LIGNES = 1000

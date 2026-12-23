@@ -633,14 +633,14 @@
 
 - id: q061
   niveau: 3
-  question: Dans le département qui a eu le plus de tués en 2024, quelle tranche horaire a fait le
+  question: Dans le département qui a eu le plus de tués en 2021, quelle tranche horaire a fait le
     plus de tués ? Donne le département, la tranche et le nombre de tués.
   sql_reference: |
     WITH pire AS (
       SELECT g.dep
       FROM fact_accidents f
       JOIN dim_geographie g ON f.geo_key = g.geo_key
-      WHERE f.annee = 2024
+      WHERE f.annee = 2021
       GROUP BY g.dep
       ORDER BY sum(f.nb_tues) DESC
       LIMIT 1
@@ -651,7 +651,7 @@
     JOIN pire p ON g.dep = p.dep
     JOIN ref_departements r ON g.dep = r.dep
     JOIN dim_heure h ON f.heure = h.heure
-    WHERE f.annee = 2024
+    WHERE f.annee = 2021
     GROUP BY r.nom_departement, h.tranche_horaire
     ORDER BY tues DESC
     LIMIT 1
