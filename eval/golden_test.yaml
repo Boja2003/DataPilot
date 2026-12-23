@@ -1,0 +1,285 @@
+# NE PAS OUVRIR pendant le développement. Jeu de test final, utilisé UNE SEULE FOIS (étape 1.11).
+# 20 % des questions, tirées au hasard dans chaque niveau.
+#
+#   niveau           : 1 = une table, 2 = jointure ou filtre métier, 3 = plusieurs étapes, 4 = ambiguë
+#   sql_reference    : requête dont le résultat fait foi
+#   sql_alternatives : (niveau 4) autres lectures acceptables SI l'agent énonce son interprétation
+#   ordre_compte     : l'ordre des lignes fait partie de la réponse
+#
+# Vérification : uv run python -m datapilot.golden
+
+- id: q004
+  niveau: 1
+  question: Combien de blessés hospitalisés en 2021 ?
+  sql_reference: |
+    SELECT sum(nb_blesses_hospitalises) AS hospitalises
+    FROM fact_accidents
+    WHERE annee = 2021
+  ordre_compte: false
+  tables_attendues:
+  - fact_accidents
+
+- id: q008
+  niveau: 1
+  question: Combien d'accidents pour chaque niveau de gravité d'accident en 2022 ?
+  sql_reference: |
+    SELECT gravite_accident, count(*) AS accidents
+    FROM fact_accidents
+    WHERE annee = 2022
+    GROUP BY gravite_accident
+  ordre_compte: false
+  tables_attendues:
+  - fact_accidents
+
+- id: q011
+  niveau: 1
+  question: Quel était l'âge moyen des personnes tuées en 2025 ? Arrondis à 1 décimale.
+  sql_reference: |
+    SELECT round(avg(age), 1) AS age_moyen
+    FROM fact_usagers
+    WHERE annee = 2025 AND tue = 1
+  ordre_compte: false
+  tables_attendues:
+  - fact_usagers
+
+- id: q017
+  niveau: 1
+  question: Combien de trottinettes et autres engins de déplacement personnel sont impliqués dans
+    des accidents chaque année ?
+  sql_reference: |
+    SELECT annee, count(*) AS engins
+    FROM dim_vehicule
+    WHERE famille_vehicule = 'EDP (trottinette...)'
+    GROUP BY annee
+  ordre_compte: false
+  tables_attendues:
+  - dim_vehicule
+
+- id: q021
+  niveau: 1
+  question: Combien de véhicules de chaque famille ont été impliqués dans un accident en 2019 ?
+  sql_reference: |
+    SELECT famille_vehicule, count(*) AS vehicules
+    FROM dim_vehicule
+    WHERE annee = 2019
+    GROUP BY famille_vehicule
+  ordre_compte: false
+  tables_attendues:
+  - dim_vehicule
+
+- id: q026
+  niveau: 2
+  question: Combien de tués dans les Bouches-du-Rhône en 2023 ?
+  sql_reference: |
+    SELECT sum(f.nb_tues) AS tues
+    FROM fact_accidents f
+    JOIN dim_geographie g ON f.geo_key = g.geo_key
+    JOIN ref_departements r ON g.dep = r.dep
+    WHERE f.annee = 2023 AND r.nom_departement = 'Bouches-du-Rhône'
+  ordre_compte: false
+  tables_attendues:
+  - dim_geographie
+  - fact_accidents
+  - ref_departements
+
+- id: q028
+  niveau: 2
+  question: Combien de personnes sont mortes sur les routes bretonnes en 2022 ?
+  sql_reference: |
+    SELECT sum(f.nb_tues) AS tues
+    FROM fact_accidents f
+    JOIN dim_geographie g ON f.geo_key = g.geo_key
+    JOIN ref_departements r ON g.dep = r.dep
+    WHERE f.annee = 2022 AND r.nom_region = 'Bretagne'
+  ordre_compte: false
+  tables_attendues:
+  - dim_geographie
+  - fact_accidents
+  - ref_departements
+
+- id: q041
+  niveau: 2
+  question: Combien d'utilisateurs de trottinette ou d'autres engins de déplacement personnel ont
+    été tués chaque année ?
+  sql_reference: |
+    SELECT u.annee, sum(u.tue) AS tues
+    FROM fact_usagers u
+    JOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule
+    WHERE u.catu IN (1, 2) AND v.famille_vehicule = 'EDP (trottinette...)'
+    GROUP BY u.annee
+  ordre_compte: false
+  tables_attendues:
+  - dim_vehicule
+  - fact_usagers
+
+- id: q045
+  niveau: 2
+  question: Combien d'accidents au mois d'août chaque année ?
+  sql_reference: |
+    SELECT f.annee, count(*) AS accidents
+    FROM fact_accidents f
+    JOIN dim_date d ON f.date_key = d.date_key
+    WHERE d.mois = 8
+    GROUP BY f.annee
+  ordre_compte: false
+  tables_attendues:
+  - dim_date
+  - fact_accidents
+
+- id: q052
+  niveau: 2
+  question: Combien d'accidents à un passage à niveau entre 2019 et 2025, et combien de tués ?
+  sql_reference: |
+    SELECT count(*) AS accidents, sum(f.nb_tues) AS tues
+    FROM fact_accidents f
+    JOIN dim_conditions c ON f.cond_key = c.cond_key
+    WHERE c."int" = 8
+  ordre_compte: false
+  tables_attendues:
+  - dim_conditions
+  - fact_accidents
+
+- id: q054
+  niveau: 2
+  question: Combien de cyclistes (vélo ou vélo électrique) ont été hospitalisés en 2021 ?
+  sql_reference: |
+    SELECT sum(u.blesse_hospitalise) AS hospitalises
+    FROM fact_usagers u
+    JOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule
+    WHERE u.annee = 2021 AND u.catu IN (1, 2) AND v.famille_vehicule = 'Vélo / VAE'
+  ordre_compte: false
+  tables_attendues:
+  - dim_vehicule
+  - fact_usagers
+
+- id: q057
+  niveau: 2
+  question: Combien de tués par tranche horaire en 2022 ?
+  sql_reference: |
+    SELECT h.tranche_horaire, sum(f.nb_tues) AS tues
+    FROM fact_accidents f
+    JOIN dim_heure h ON f.heure = h.heure
+    WHERE f.annee = 2022
+    GROUP BY h.tranche_horaire
+  ordre_compte: false
+  tables_attendues:
+  - dim_heure
+  - fact_accidents
+
+- id: q064
+  niveau: 3
+  question: Pour chaque année, quel département a eu le plus de tués, et combien ?
+  sql_reference: |
+    WITH t AS (
+      SELECT f.annee, r.nom_departement, sum(f.nb_tues) AS tues
+      FROM fact_accidents f
+      JOIN dim_geographie g ON f.geo_key = g.geo_key
+      JOIN ref_departements r ON g.dep = r.dep
+      GROUP BY f.annee, r.nom_departement
+    )
+    SELECT annee, nom_departement, tues
+    FROM t
+    QUALIFY rank() OVER (PARTITION BY annee ORDER BY tues DESC) = 1
+  ordre_compte: false
+  tables_attendues:
+  - dim_geographie
+  - fact_accidents
+  - ref_departements
+
+- id: q070
+  niveau: 3
+  question: Combien de départements de métropole ont eu moins de 10 tués en 2025 ?
+  sql_reference: |
+    WITH t AS (
+      SELECT g.dep, sum(CASE WHEN f.annee = 2025 THEN f.nb_tues ELSE 0 END) AS tues
+      FROM fact_accidents f
+      JOIN dim_geographie g ON f.geo_key = g.geo_key
+      WHERE NOT g.est_outre_mer
+      GROUP BY g.dep
+    )
+    SELECT count(*) AS departements
+    FROM t
+    WHERE tues < 10
+  ordre_compte: false
+  tables_attendues:
+  - dim_geographie
+  - fact_accidents
+
+- id: q075
+  niveau: 3
+  question: Donne le cumul des tués depuis le 1er janvier à la fin de chaque mois de 2025 (numéro
+    du mois et cumul).
+  sql_reference: |
+    WITH t AS (
+      SELECT d.mois, sum(f.nb_tues) AS tues
+      FROM fact_accidents f
+      JOIN dim_date d ON f.date_key = d.date_key
+      WHERE d.annee = 2025
+      GROUP BY d.mois
+    )
+    SELECT mois, sum(tues) OVER (ORDER BY mois) AS cumul
+    FROM t
+    ORDER BY mois
+  ordre_compte: true
+  tables_attendues:
+  - dim_date
+  - fact_accidents
+
+- id: q080
+  niveau: 3
+  question: En Île-de-France, dans quel département les piétons représentent-ils la plus grande part
+    des tués en 2024 ? Donne cette part en pourcentage, arrondie à 1 décimale.
+  sql_reference: |
+    SELECT r.nom_departement, round(100.0 * sum(CASE WHEN u.catu = 3 THEN u.tue ELSE 0 END) / sum(u.tue), 1) AS pct
+    FROM fact_usagers u
+    JOIN dim_geographie g ON u.geo_key = g.geo_key
+    JOIN ref_departements r ON g.dep = r.dep
+    WHERE u.annee = 2024 AND r.nom_region = 'Île-de-France'
+    GROUP BY r.nom_departement
+    ORDER BY pct DESC
+    LIMIT 1
+  ordre_compte: false
+  tables_attendues:
+  - dim_geographie
+  - fact_usagers
+  - ref_departements
+
+- id: q081
+  niveau: 4
+  question: Combien d'accidents graves en 2024 ?
+  ambiguite: « Grave » peut inclure ou non les accidents mortels.
+  interpretation: Au moins un tué ou un blessé hospitalisé.
+  sql_reference: |
+    SELECT count(*) AS accidents
+    FROM fact_accidents
+    WHERE annee = 2024 AND nb_tues + nb_blesses_hospitalises > 0
+  sql_alternatives:
+  - |
+    SELECT count(*) AS accidents
+    FROM fact_accidents
+    WHERE annee = 2024 AND gravite_accident = 'Grave'
+  ordre_compte: false
+  tables_attendues:
+  - fact_accidents
+
+- id: q088
+  niveau: 4
+  question: Est-ce que la sécurité routière s'améliore ?
+  ambiguite: Quel indicateur, et sur quelle période ?
+  interpretation: Nombre de tués par an de 2019 à 2025, en signalant que 2020 est l'année des confinements.
+  sql_reference: |
+    SELECT annee, sum(nb_tues) AS tues
+    FROM fact_accidents
+    GROUP BY annee
+  sql_alternatives:
+  - |
+    SELECT annee, count(*) AS accidents
+    FROM fact_accidents
+    GROUP BY annee
+  - |
+    SELECT annee, sum(nb_tues) AS tues, sum(nb_blesses_hospitalises) AS hospitalises
+    FROM fact_accidents
+    GROUP BY annee
+  ordre_compte: false
+  tables_attendues:
+  - fact_accidents

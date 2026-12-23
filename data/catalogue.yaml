@@ -1,0 +1,461 @@
+# Catalogue sémantique de l'entrepôt BAAC exposé à DataPilot.
+#
+# Lu par l'agent (outil search_schema) et vérifié par tests/test_catalogue.py :
+#   - en CI : structure, jointures et exemples cohérents avec les colonnes documentées ;
+#   - en local : colonnes, codes et libellés identiques à ceux de l'entrepôt, exemples exécutés.
+#
+# Format d'une colonne :
+#   type        : type DuckDB
+#   description : sens métier, unité, et signification de NULL
+#   valeurs     : (colonnes codées) code -> libellé ; NULL = non renseigné sauf mention contraire
+#   libelle     : (colonnes codées) colonne de la même table qui contient le libellé en clair
+
+version: 1
+source: >-
+  Bases annuelles des accidents corporels de la circulation routière (fichier BAAC, ONISR),
+  data.gouv.fr, années 2019 à 2025, France entière (métropole, DROM et collectivités d'outre-mer).
+  Notice : « Description des bases de données annuelles », ONISR, 21 octobre 2026.
+schema: gold
+
+definitions:
+  accident_corporel: >-
+    Accident survenu sur une voie ouverte à la circulation publique, impliquant au moins un
+    véhicule et au moins une victime ayant nécessité des soins.
+  usager: "Personne impliquée dans un accident : conducteur, passager ou piéton."
+  indemne: "Usager impliqué non décédé dont l'état ne nécessite aucun soin médical."
+  victime: "Usager non indemne : tué ou blessé."
+  tue: "Personne décédée du fait de l'accident, sur le coup ou dans les 30 jours qui suivent."
+  blesse_hospitalise: "Victime non tuée, hospitalisée plus de 24 heures."
+  blesse_leger: "Victime non tuée, soignée mais non hospitalisée plus de 24 heures."
+  blesse: "Blessé hospitalisé + blessé léger."
+  metropole: "France métropolitaine = départements où dim_geographie.est_outre_mer est faux."
+
+pieges:
+  - >-
+    Compter des ACCIDENTS dans fact_usagers : COUNT(*) y compte des personnes. Utiliser
+    COUNT(DISTINCT num_acc) ou interroger fact_accidents.
+  - >-
+    fact_usagers n'a ni cond_key ni route_key : pour croiser des victimes avec la météo,
+    l'éclairage ou le type de route, joindre fact_accidents sur num_acc.
+  - >-
+    Ne jamais joindre fact_accidents directement à dim_vehicule : un accident a plusieurs
+    véhicules et les comptes seraient multipliés. Passer par fact_usagers (id_vehicule).
+  - >-
+    Un piéton est rattaché au véhicule qui l'a heurté. « Tués à vélo », « tués en voiture » :
+    filtrer catu IN (1, 2) (conducteurs et passagers), sinon les piétons heurtés sont comptés
+    avec le véhicule qui les a renversés.
+  - >-
+    dim_conditions et dim_route stockent des COMBINAISONS d'attributs : compter leurs lignes ne
+    mesure rien. Toujours partir d'une table de faits.
+  - >-
+    Les noms de départements et de régions sont dans ref_departements (jointure sur dep).
+    dim_geographie ne contient que des codes.
+  - >-
+    La colonne int (dim_conditions) porte le nom d'un mot réservé SQL : l'écrire "int" entre
+    guillemets doubles.
+  - >-
+    2020 est l'année des confinements (Covid-19) : environ 47 700 accidents contre 54 000 à
+    59 000 les autres années. Le signaler dans toute comparaison qui l'inclut.
+  - >-
+    Avertissement ONISR : le nombre de blessés hospitalisés n'est plus un indicateur labellisé
+    depuis 2019 et n'est pas comparable avec les années antérieures à 2018.
+  - >-
+    Depuis 2021, les usagers en fuite sont ajoutés à la base : leur sexe, leur âge et parfois
+    leur gravité sont inconnus (grav NULL pour 419 usagers en 2021-2023).
+  - >-
+    Les années disponibles vont de 2019 à 2025. Aucune donnée avant 2019 ni pour 2026.
+
+tables:
+
+  fact_accidents:
+    grain: "une ligne = un accident corporel"
+    description: >-
+      Table de faits centrale : un accident, son lieu, son contexte et le bilan humain agrégé
+      à partir de ses usagers.
+    cle: num_acc
+    colonnes:
+      num_acc: {type: BIGINT, description: "Identifiant unique de l'accident ; ses 4 premiers chiffres sont l'année."}
+      annee: {type: INTEGER, description: "Année de l'accident (2019 à 2025)."}
+      date_key: {type: INTEGER, description: "Date de l'accident au format AAAAMMJJ ; clé vers dim_date."}
+      heure: {type: INTEGER, description: "Heure de l'accident (0 à 23) ; -1 si inconnue. Clé vers dim_heure."}
+      geo_key: {type: BIGINT, description: "Clé vers dim_geographie (département et commune)."}
+      cond_key: {type: BIGINT, description: "Clé vers dim_conditions (éclairage, météo, agglomération, intersection, collision, surface)."}
+      route_key: {type: BIGINT, description: "Clé vers dim_route (catégorie de route, régime de circulation, vitesse maximale)."}
+      lat: {type: DOUBLE, description: "Latitude WGS84 ; NULL si les coordonnées sont absentes ou hors des bornes françaises."}
+      long: {type: DOUBLE, description: "Longitude WGS84 ; NULL si les coordonnées sont absentes ou hors des bornes françaises."}
+      coord_valide: {type: BOOLEAN, description: "Vrai si lat et long sont exploitables (faux pour environ 3 100 accidents)."}
+      nb_vehicules: {type: BIGINT, description: "Nombre de véhicules impliqués."}
+      nb_usagers: {type: BIGINT, description: "Nombre de personnes impliquées (conducteurs, passagers, piétons)."}
+      nb_tues: {type: BIGINT, description: "Nombre de tués (décès dans les 30 jours)."}
+      nb_blesses_hospitalises: {type: BIGINT, description: "Nombre de blessés hospitalisés plus de 24 heures."}
+      nb_blesses_legers: {type: BIGINT, description: "Nombre de blessés légers."}
+      nb_indemnes: {type: BIGINT, description: "Nombre d'usagers indemnes."}
+      nb_pietons: {type: BIGINT, description: "Nombre de piétons impliqués, indemnes compris (ce n'est pas un nombre de victimes)."}
+      indice_gravite:
+        type: BIGINT
+        description: >-
+          Indice maison, non officiel : 100 × tués + 10 × blessés hospitalisés + blessés légers.
+          Sert à classer les accidents, pas à produire une statistique publiable.
+      gravite_accident:
+        type: VARCHAR
+        description: "Gravité de l'accident, donnée par sa victime la plus grave."
+        valeurs: {Mortel: "au moins un tué", Grave: "au moins un blessé hospitalisé, aucun tué", "Léger": "blessés légers uniquement"}
+    jointures:
+      - "fact_accidents.date_key = dim_date.date_key"
+      - "fact_accidents.heure = dim_heure.heure"
+      - "fact_accidents.geo_key = dim_geographie.geo_key"
+      - "fact_accidents.cond_key = dim_conditions.cond_key"
+      - "fact_accidents.route_key = dim_route.route_key"
+      - "fact_accidents.num_acc = fact_usagers.num_acc"
+
+  fact_usagers:
+    grain: "une ligne = une personne impliquée dans un accident"
+    description: >-
+      Table de faits des usagers : catégorie, gravité, sexe, âge et motif de déplacement. Les
+      clés de date, d'heure et de géographie sont recopiées de l'accident.
+    cle: id_usager
+    colonnes:
+      id_usager: {type: BIGINT, description: "Identifiant de l'usager. NÉGATIF pour 2019 et 2020 : identifiant technique généré par le pipeline (absent de la source), sans signification."}
+      num_acc: {type: BIGINT, description: "Accident de l'usager ; clé vers fact_accidents."}
+      id_vehicule: {type: BIGINT, description: "Véhicule de l'usager (pour un piéton : véhicule qui l'a heurté) ; clé vers dim_vehicule."}
+      annee: {type: INTEGER, description: "Année de l'accident."}
+      date_key: {type: INTEGER, description: "Date de l'accident (AAAAMMJJ) ; clé vers dim_date."}
+      heure: {type: INTEGER, description: "Heure de l'accident (0 à 23, -1 si inconnue) ; clé vers dim_heure."}
+      geo_key: {type: BIGINT, description: "Lieu de l'accident ; clé vers dim_geographie."}
+      catu:
+        type: INTEGER
+        description: "Catégorie d'usager."
+        valeurs: {1: "Conducteur", 2: "Passager", 3: "Piéton"}
+        libelle: categorie_usager
+      categorie_usager: {type: VARCHAR, description: "Libellé de catu."}
+      grav:
+        type: INTEGER
+        description: "Gravité de la blessure ; NULL si non renseignée (surtout des usagers en fuite)."
+        valeurs: {1: "Indemne", 2: "Tué", 3: "Blessé hospitalisé", 4: "Blessé léger"}
+        libelle: gravite
+      gravite: {type: VARCHAR, description: "Libellé de grav ('Non renseigné' si grav est NULL)."}
+      sexe:
+        type: INTEGER
+        description: "Sexe de l'usager ; NULL si non renseigné."
+        valeurs: {1: "Masculin", 2: "Féminin"}
+        libelle: sexe_libelle
+      sexe_libelle: {type: VARCHAR, description: "Libellé de sexe ('Non renseigné' si NULL)."}
+      age: {type: INTEGER, description: "Âge en années (année de l'accident - année de naissance) ; NULL si inconnu ou implausible."}
+      classe_age:
+        type: VARCHAR
+        description: "Tranche d'âge."
+        valeurs: ["0-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65-74", "75+", "Non renseigné"]
+      trajet:
+        type: INTEGER
+        description: "Motif du déplacement ; NULL si non renseigné (28 % des usagers)."
+        valeurs: {1: "Domicile - travail", 2: "Domicile - école", 3: "Courses - achats", 4: "Utilisation professionnelle", 5: "Promenade - loisirs", 9: "Autre"}
+        libelle: motif_trajet
+      motif_trajet: {type: VARCHAR, description: "Libellé de trajet ('Non renseigné' si NULL)."}
+      tue: {type: INTEGER, description: "1 si l'usager est tué, 0 sinon, NULL si la gravité est inconnue. SUM(tue) = nombre de tués."}
+      blesse_hospitalise: {type: INTEGER, description: "1 si blessé hospitalisé, 0 sinon, NULL si gravité inconnue."}
+      blesse_leger: {type: INTEGER, description: "1 si blessé léger, 0 sinon, NULL si gravité inconnue."}
+    jointures:
+      - "fact_usagers.num_acc = fact_accidents.num_acc"
+      - "fact_usagers.id_vehicule = dim_vehicule.id_vehicule"
+      - "fact_usagers.date_key = dim_date.date_key"
+      - "fact_usagers.heure = dim_heure.heure"
+      - "fact_usagers.geo_key = dim_geographie.geo_key"
+
+  dim_vehicule:
+    grain: "une ligne = un véhicule impliqué dans un accident"
+    description: >-
+      Véhicules impliqués. Se relie aux usagers (id_vehicule), jamais directement à
+      fact_accidents.
+    cle: id_vehicule
+    colonnes:
+      id_vehicule: {type: BIGINT, description: "Identifiant unique du véhicule."}
+      num_acc: {type: BIGINT, description: "Accident du véhicule. Ne pas l'utiliser pour joindre fact_accidents (multiplie les comptes) : passer par fact_usagers."}
+      num_veh: {type: VARCHAR, description: "Repère du véhicule dans l'accident (A01, B01...)."}
+      annee: {type: INTEGER, description: "Année de l'accident."}
+      catv:
+        type: INTEGER
+        description: "Catégorie détaillée du véhicule (codes de la notice ONISR). Pour des regroupements simples, préférer famille_vehicule."
+        valeurs: {0: "Indéterminable", 1: "Bicyclette", 2: "Cyclomoteur < 50 cm3", 3: "Voiturette (quadricycle à moteur carrossé)", 7: "VL seul", 10: "VU seul 1,5 t <= PTAC <= 3,5 t", 13: "PL seul 3,5 t < PTCA <= 7,5 t", 14: "PL seul > 7,5 t", 15: "PL > 3,5 t + remorque", 16: "Tracteur routier seul", 17: "Tracteur routier + semi-remorque", 20: "Engin spécial", 21: "Tracteur agricole", 30: "Scooter < 50 cm3", 31: "Motocyclette > 50 cm3 et <= 125 cm3", 32: "Scooter > 50 cm3 et <= 125 cm3", 33: "Motocyclette > 125 cm3", 34: "Scooter > 125 cm3", 35: "Quad léger <= 50 cm3", 36: "Quad lourd > 50 cm3", 37: "Autobus", 38: "Autocar", 39: "Train", 40: "Tramway", 41: "3RM <= 50 cm3", 42: "3RM > 50 cm3 <= 125 cm3", 43: "3RM > 125 cm3", 50: "EDP à moteur", 60: "EDP sans moteur", 80: "VAE", 99: "Autre véhicule"}
+      famille_vehicule:
+        type: VARCHAR
+        description: >-
+          Regroupement de catv défini par le pipeline : Vélo / VAE (1, 80) ; Deux-roues motorisé
+          (2, 30 à 34, et les 3RM 41 à 43) ; Voiture (3, 7) ; Utilitaire (10) ; Poids lourd (13 à 17) ;
+          Transport en commun (37 à 40) ; EDP = engins de déplacement personnel, trottinettes (50, 60) ;
+          Autre (0, 20, 21, quads 35-36, 99) ; Non renseigné si catv est NULL.
+        valeurs: ["Autre", "Deux-roues motorisé", "EDP (trottinette...)", "Non renseigné", "Poids lourd", "Transport en commun", "Utilitaire", "Voiture", "Vélo / VAE"]
+      motor:
+        type: INTEGER
+        description: "Motorisation ; NULL si non renseignée ou inconnue."
+        valeurs: {1: "Hydrocarbures", 2: "Hybride électrique", 3: "Électrique", 4: "Hydrogène", 5: "Humaine", 6: "Autre"}
+        libelle: motorisation
+      motorisation: {type: VARCHAR, description: "Libellé de motor ('Non renseigné' si NULL)."}
+      obs:
+        type: INTEGER
+        description: "Obstacle fixe heurté (pas de colonne libellé : utiliser ces codes)."
+        valeurs: {0: "Sans objet", 1: "Véhicule en stationnement", 2: "Arbre", 3: "Glissière métallique", 4: "Glissière béton", 5: "Autre glissière", 6: "Bâtiment, mur, pile de pont", 7: "Support de signalisation verticale ou poste d'appel d'urgence", 8: "Poteau", 9: "Mobilier urbain", 10: "Parapet", 11: "Îlot, refuge, borne haute", 12: "Bordure de trottoir", 13: "Fossé, talus, paroi rocheuse", 14: "Autre obstacle fixe sur chaussée", 15: "Autre obstacle fixe sur trottoir ou accotement", 16: "Sortie de chaussée sans obstacle", 17: "Buse - tête d'aqueduc"}
+      obsm:
+        type: INTEGER
+        description: "Obstacle mobile heurté (pas de colonne libellé)."
+        valeurs: {0: "Aucun", 1: "Piéton", 2: "Véhicule", 4: "Véhicule sur rail", 5: "Animal domestique", 6: "Animal sauvage", 9: "Autre"}
+      choc:
+        type: INTEGER
+        description: "Point de choc initial (pas de colonne libellé)."
+        valeurs: {0: "Aucun", 1: "Avant", 2: "Avant droit", 3: "Avant gauche", 4: "Arrière", 5: "Arrière droit", 6: "Arrière gauche", 7: "Côté droit", 8: "Côté gauche", 9: "Chocs multiples (tonneaux)"}
+      manv:
+        type: INTEGER
+        description: "Manœuvre principale avant l'accident (pas de colonne libellé) ; NULL si inconnue."
+        valeurs: {1: "Sans changement de direction", 2: "Même sens, même file", 3: "Entre 2 files", 4: "En marche arrière", 5: "À contresens", 6: "En franchissant le terre-plein central", 7: "Dans le couloir bus, dans le même sens", 8: "Dans le couloir bus, dans le sens inverse", 9: "En s'insérant", 10: "En faisant demi-tour sur la chaussée", 11: "Changeant de file à gauche", 12: "Changeant de file à droite", 13: "Déporté à gauche", 14: "Déporté à droite", 15: "Tournant à gauche", 16: "Tournant à droite", 17: "Dépassant à gauche", 18: "Dépassant à droite", 19: "Traversant la chaussée", 20: "Manœuvre de stationnement", 21: "Manœuvre d'évitement", 22: "Ouverture de porte", 23: "Arrêté (hors stationnement)", 24: "En stationnement (avec occupants)", 25: "Circulant sur trottoir", 26: "Autres manœuvres"}
+    jointures:
+      - "dim_vehicule.id_vehicule = fact_usagers.id_vehicule"
+
+  dim_date:
+    grain: "une ligne = un jour, du 1er janvier 2019 au 31 décembre 2025"
+    description: "Calendrier : jour, mois, trimestre, jour de la semaine, week-end."
+    cle: date_key
+    colonnes:
+      date_key: {type: INTEGER, description: "Date au format AAAAMMJJ."}
+      date: {type: DATE, description: "Date."}
+      jour: {type: BIGINT, description: "Jour du mois (1 à 31)."}
+      mois: {type: BIGINT, description: "Mois (1 à 12)."}
+      annee: {type: BIGINT, description: "Année."}
+      trimestre: {type: BIGINT, description: "Trimestre (1 à 4)."}
+      mois_libelle:
+        type: VARCHAR
+        description: "Nom du mois en minuscules."
+        valeurs: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+      jour_semaine: {type: BIGINT, description: "Jour de la semaine ISO : 1 = lundi ... 7 = dimanche."}
+      jour_libelle:
+        type: VARCHAR
+        description: "Nom du jour en minuscules."
+        valeurs: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+      est_weekend: {type: BOOLEAN, description: "Vrai le samedi et le dimanche (les jours fériés ne sont pas repérés)."}
+    jointures:
+      - "dim_date.date_key = fact_accidents.date_key"
+      - "dim_date.date_key = fact_usagers.date_key"
+
+  dim_heure:
+    grain: "une ligne = une heure de la journée (0 à 23), plus -1 pour inconnue"
+    description: "Tranches horaires."
+    cle: heure
+    colonnes:
+      heure: {type: BIGINT, description: "Heure (0 à 23) ; -1 = non renseignée."}
+      tranche_horaire:
+        type: VARCHAR
+        description: "Tranche de 6 heures."
+        valeurs: ["Nuit (0h-6h)", "Matin (6h-12h)", "Après-midi (12h-18h)", "Soir (18h-24h)", "Non renseigné"]
+    jointures:
+      - "dim_heure.heure = fact_accidents.heure"
+      - "dim_heure.heure = fact_usagers.heure"
+
+  dim_geographie:
+    grain: "une ligne = un couple (département, commune)"
+    description: "Localisation administrative de l'accident, en codes Insee."
+    cle: geo_key
+    colonnes:
+      geo_key: {type: BIGINT, description: "Clé technique."}
+      dep: {type: VARCHAR, description: "Code département sur 2 ou 3 caractères : '01' à '95', '2A', '2B', '971' à '976', '975', '977', '978', '986', '987', '988'. Nom dans ref_departements."}
+      com: {type: VARCHAR, description: "Code commune Insee (5 caractères) ; pas de nom de commune disponible."}
+      est_outre_mer: {type: BOOLEAN, description: "Vrai pour les DROM (971 à 976) et les collectivités d'outre-mer (975, 977, 978, 986 à 988). Métropole = NOT est_outre_mer."}
+    jointures:
+      - "dim_geographie.geo_key = fact_accidents.geo_key"
+      - "dim_geographie.geo_key = fact_usagers.geo_key"
+      - "dim_geographie.dep = ref_departements.dep"
+
+  dim_conditions:
+    grain: "une ligne = une combinaison observée de conditions (dimension « fourre-tout »)"
+    description: "Contexte de l'accident : éclairage, météo, agglomération, intersection, type de collision, état de la surface."
+    cle: cond_key
+    colonnes:
+      cond_key: {type: BIGINT, description: "Clé technique."}
+      lum:
+        type: INTEGER
+        description: "Conditions d'éclairage ; NULL si non renseigné."
+        valeurs: {1: "Plein jour", 2: "Crépuscule ou aube", 3: "Nuit sans éclairage public", 4: "Nuit avec éclairage non allumé", 5: "Nuit avec éclairage allumé"}
+        libelle: eclairage
+      eclairage: {type: VARCHAR, description: "Libellé de lum."}
+      atm:
+        type: INTEGER
+        description: "Conditions atmosphériques ; NULL si non renseigné."
+        valeurs: {1: "Normale", 2: "Pluie légère", 3: "Pluie forte", 4: "Neige - grêle", 5: "Brouillard - fumée", 6: "Vent fort - tempête", 7: "Temps éblouissant", 8: "Temps couvert", 9: "Autre"}
+        libelle: meteo
+      meteo: {type: VARCHAR, description: "Libellé de atm."}
+      agg:
+        type: INTEGER
+        description: "Localisation par rapport à une agglomération."
+        valeurs: {1: "Hors agglomération", 2: "En agglomération"}
+        libelle: agglomeration
+      agglomeration: {type: VARCHAR, description: "Libellé de agg."}
+      int:
+        type: INTEGER
+        description: "Type d'intersection ; NULL si non renseigné. Mot réservé : écrire \"int\"."
+        valeurs: {1: "Hors intersection", 2: "Intersection en X", 3: "Intersection en T", 4: "Intersection en Y", 5: "Intersection à plus de 4 branches", 6: "Giratoire", 7: "Place", 8: "Passage à niveau", 9: "Autre intersection"}
+        libelle: intersection
+      intersection: {type: VARCHAR, description: "Libellé de int."}
+      col:
+        type: INTEGER
+        description: "Type de collision ; NULL si non renseigné."
+        valeurs: {1: "Deux véhicules - frontale", 2: "Deux véhicules - par l'arrière", 3: "Deux véhicules - par le côté", 4: "Trois véhicules et plus - en chaîne", 5: "Trois véhicules et plus - collisions multiples", 6: "Autre collision", 7: "Sans collision"}
+        libelle: type_collision
+      type_collision: {type: VARCHAR, description: "Libellé de col."}
+      surf:
+        type: INTEGER
+        description: "État de la surface de la chaussée ; NULL si non renseigné."
+        valeurs: {1: "Normale", 2: "Mouillée", 3: "Flaques", 4: "Inondée", 5: "Enneigée", 6: "Boue", 7: "Verglacée", 8: "Corps gras - huile", 9: "Autre"}
+        libelle: etat_surface
+      etat_surface: {type: VARCHAR, description: "Libellé de surf."}
+    jointures:
+      - "dim_conditions.cond_key = fact_accidents.cond_key"
+
+  dim_route:
+    grain: "une ligne = une combinaison observée (catégorie de route, régime de circulation, vitesse maximale)"
+    description: "Caractéristiques de la voie où s'est produit l'accident."
+    cle: route_key
+    colonnes:
+      route_key: {type: BIGINT, description: "Clé technique."}
+      catr:
+        type: INTEGER
+        description: "Catégorie de route ; NULL si non renseignée."
+        valeurs: {1: "Autoroute", 2: "Route nationale", 3: "Route départementale", 4: "Voie communale", 5: "Hors réseau public", 6: "Parc de stationnement", 7: "Route de métropole urbaine", 9: "Autre"}
+        libelle: categorie_route
+      categorie_route: {type: VARCHAR, description: "Libellé de catr."}
+      circ:
+        type: INTEGER
+        description: "Régime de circulation ; NULL si non renseigné."
+        valeurs: {1: "Sens unique", 2: "Bidirectionnelle", 3: "Chaussées séparées", 4: "Voies d'affectation variable"}
+        libelle: regime_circulation
+      regime_circulation: {type: VARCHAR, description: "Libellé de circ."}
+      vma: {type: INTEGER, description: "Vitesse maximale autorisée en km/h (5 à 130) ; NULL si non renseignée ou implausible."}
+      classe_vitesse:
+        type: VARCHAR
+        description: "Tranche de vitesse maximale autorisée."
+        valeurs: ["≤ 30 km/h", "31-50 km/h", "51-80 km/h", "81-110 km/h", "> 110 km/h", "Non renseignée"]
+    jointures:
+      - "dim_route.route_key = fact_accidents.route_key"
+
+  ref_departements:
+    grain: "une ligne = un département ou une collectivité d'outre-mer"
+    description: >-
+      Noms officiels des départements et de leur région (geo.api.gouv.fr, Insee), plus les six
+      collectivités d'outre-mer. Ajoutée par DataPilot (python -m datapilot.preparation).
+    cle: dep
+    colonnes:
+      dep: {type: VARCHAR, description: "Code département, identique à dim_geographie.dep."}
+      nom_departement: {type: VARCHAR, description: "Nom officiel (ex. 'Bouches-du-Rhône', 'Corse-du-Sud', 'La Réunion')."}
+      code_region: {type: VARCHAR, description: "Code Insee de la région ; NULL pour les collectivités d'outre-mer."}
+      nom_region: {type: VARCHAR, description: "Nom de la région (13 régions métropolitaines, 5 régions d'outre-mer) ; 'Collectivités d'outre-mer' pour 975, 977, 978, 986 à 988."}
+    jointures:
+      - "ref_departements.dep = dim_geographie.dep"
+
+# Requêtes de référence, toutes exécutées par les tests. Elles servent d'exemples à l'agent.
+exemples:
+  - question: "Combien d'accidents et de tués chaque année ?"
+    sql: |
+      SELECT annee, count(*) AS accidents, sum(nb_tues) AS tues
+      FROM fact_accidents
+      GROUP BY annee ORDER BY annee
+
+  - question: "Quels sont les 5 départements avec le plus de tués en 2024 ?"
+    sql: |
+      SELECT r.nom_departement, sum(f.nb_tues) AS tues
+      FROM fact_accidents f
+      JOIN dim_geographie g ON f.geo_key = g.geo_key
+      JOIN ref_departements r ON g.dep = r.dep
+      WHERE f.annee = 2024
+      GROUP BY r.nom_departement ORDER BY tues DESC LIMIT 5
+
+  - question: "Nombre de tués par région de métropole en 2025"
+    sql: |
+      SELECT r.nom_region, sum(f.nb_tues) AS tues
+      FROM fact_accidents f
+      JOIN dim_geographie g ON f.geo_key = g.geo_key
+      JOIN ref_departements r ON g.dep = r.dep
+      WHERE f.annee = 2025 AND NOT g.est_outre_mer
+      GROUP BY r.nom_region ORDER BY tues DESC
+
+  - question: "Combien de piétons ont été tués chaque année ?"
+    sql: |
+      SELECT annee, sum(tue) AS pietons_tues
+      FROM fact_usagers
+      WHERE catu = 3
+      GROUP BY annee ORDER BY annee
+
+  - question: "Combien de cyclistes (vélo ou VAE) ont été tués en 2024 ?"
+    sql: |
+      SELECT sum(u.tue) AS cyclistes_tues
+      FROM fact_usagers u
+      JOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule
+      WHERE u.annee = 2024 AND u.catu IN (1, 2) AND v.famille_vehicule = 'Vélo / VAE'
+
+  - question: "Tués par famille de véhicule de la victime en 2025 (occupants seulement)"
+    sql: |
+      SELECT v.famille_vehicule, sum(u.tue) AS tues
+      FROM fact_usagers u
+      JOIN dim_vehicule v ON u.id_vehicule = v.id_vehicule
+      WHERE u.annee = 2025 AND u.catu IN (1, 2)
+      GROUP BY v.famille_vehicule ORDER BY tues DESC
+
+  - question: "Combien d'accidents mortels par temps de pluie (légère ou forte) chaque année ?"
+    sql: |
+      SELECT f.annee, count(*) AS accidents_mortels
+      FROM fact_accidents f
+      JOIN dim_conditions c ON f.cond_key = c.cond_key
+      WHERE c.atm IN (2, 3) AND f.nb_tues > 0
+      GROUP BY f.annee ORDER BY f.annee
+
+  - question: "Tués par catégorie de route en 2024"
+    sql: |
+      SELECT r.categorie_route, sum(f.nb_tues) AS tues
+      FROM fact_accidents f
+      JOIN dim_route r ON f.route_key = r.route_key
+      WHERE f.annee = 2024
+      GROUP BY r.categorie_route ORDER BY tues DESC
+
+  - question: "Répartition des accidents par tranche horaire en 2025"
+    sql: |
+      SELECT h.tranche_horaire, count(*) AS accidents
+      FROM fact_accidents f
+      JOIN dim_heure h ON f.heure = h.heure
+      WHERE f.annee = 2025
+      GROUP BY h.tranche_horaire ORDER BY accidents DESC
+
+  - question: "Tués le week-end et en semaine en 2023"
+    sql: |
+      SELECT d.est_weekend, sum(f.nb_tues) AS tues
+      FROM fact_accidents f
+      JOIN dim_date d ON f.date_key = d.date_key
+      WHERE f.annee = 2023
+      GROUP BY d.est_weekend
+
+  - question: "Tués par tranche d'âge en 2025"
+    sql: |
+      SELECT classe_age, sum(tue) AS tues
+      FROM fact_usagers
+      WHERE annee = 2025
+      GROUP BY classe_age ORDER BY classe_age
+
+  - question: "Accidents par mois en 2019 et en 2020 (effet des confinements)"
+    sql: |
+      SELECT d.mois, d.mois_libelle,
+             count(*) FILTER (WHERE d.annee = 2019) AS accidents_2019,
+             count(*) FILTER (WHERE d.annee = 2020) AS accidents_2020
+      FROM fact_accidents f
+      JOIN dim_date d ON f.date_key = d.date_key
+      WHERE d.annee IN (2019, 2020)
+      GROUP BY d.mois, d.mois_libelle ORDER BY d.mois
+
+  - question: "Nombre de tués pour 100 accidents, en agglomération et hors agglomération, en 2024"
+    sql: |
+      SELECT c.agglomeration, round(100.0 * sum(f.nb_tues) / count(*), 2) AS tues_pour_100_accidents
+      FROM fact_accidents f
+      JOIN dim_conditions c ON f.cond_key = c.cond_key
+      WHERE f.annee = 2024
+      GROUP BY c.agglomeration
+
+  - question: "Accidents à une intersection en giratoire par année"
+    sql: |
+      SELECT f.annee, count(*) AS accidents
+      FROM fact_accidents f
+      JOIN dim_conditions c ON f.cond_key = c.cond_key
+      WHERE c."int" = 6
+      GROUP BY f.annee ORDER BY f.annee
