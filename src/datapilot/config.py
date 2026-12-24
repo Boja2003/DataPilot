@@ -8,10 +8,11 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[2]
 DOSSIER_DATA = RACINE / "data"
 
-# L'entrepôt n'est pas versionné (185 Mo) : on peut en désigner un autre par variable d'environnement.
-CHEMIN_ENTREPOT = Path(
-    os.getenv("DATAPILOT_ENTREPOT", DOSSIER_DATA / "warehouse.duckdb")
-)
+# Copie complète de l'entrepôt de baac-pipeline (bronze à gold) : lue seulement par preparation.py.
+CHEMIN_ENTREPOT_COMPLET = DOSSIER_DATA / "warehouse.duckdb"
+# Entrepôt de l'agent : le schéma gold et rien d'autre. Les fichiers .duckdb ne sont pas
+# versionnés ; on peut en désigner un autre par variable d'environnement.
+CHEMIN_ENTREPOT = Path(os.getenv("DATAPILOT_ENTREPOT", DOSSIER_DATA / "agent.duckdb"))
 CHEMIN_CATALOGUE = DOSSIER_DATA / "catalogue.yaml"
 CHEMIN_REF_DEPARTEMENTS = DOSSIER_DATA / "ref" / "departements.csv"
 

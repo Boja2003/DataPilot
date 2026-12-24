@@ -7,7 +7,11 @@ gold.ref_departements (code, nom, région).
 Le référentiel est versionné dans data/ref/departements.csv pour que l'entrepôt puisse être
 reconstruit à l'identique sans réseau. On le régénère au besoin avec --telecharger.
 
-    uv run python -m datapilot.preparation               # crée la table depuis le CSV
+Le schéma gold est ensuite copié seul dans data/agent.duckdb. DuckDB n'a pas de droits par
+schéma : une connexion en lecture seule sur l'entrepôt complet lit aussi bronze et silver.
+La seule façon sûre d'en interdire l'accès à l'agent est qu'ils ne soient pas dans son fichier.
+
+    uv run python -m datapilot.preparation               # table et entrepôt de l'agent
     uv run python -m datapilot.preparation --telecharger # rafraîchit d'abord le CSV
 """
 
@@ -21,7 +25,12 @@ from pathlib import Path
 
 import duckdb
 
-from datapilot.config import CHEMIN_ENTREPOT, CHEMIN_REF_DEPARTEMENTS
+from datapilot.config import (
+    CHEMIN_ENTREPOT,
+    CHEMIN_ENTREPOT_COMPLET,
+    CHEMIN_REF_DEPARTEMENTS,
+    SCHEMA_AGENT,
+)
 
 API_GEO = "https://geo.api.gouv.fr"
 COLONNES = ["dep", "nom_departement", "code_region", "nom_region"]
@@ -88,6 +97,36 @@ def creer_ref_departements(
     return con.execute("SELECT count(*) FROM gold.ref_departements").fetchone()[0]
 
 
+def exporter_entrepot_agent(
+    source: Path = CHEMIN_ENTREPOT_COMPLET, cible: Path = CHEMIN_ENTREPOT
+) -> list[str]:
+    """Copie le schéma gold, et lui seul, dans l'entrepôt de l'agent."""
+    if source.resolve() == cible.resolve():
+        raise ValueError(f"L'export écraserait l'entrepôt complet : {source}")
+    provisoire = cible.with_suffix(
+        ".tmp"
+    )  # la cible n'est remplacée qu'en cas de succès
+    provisoire.unlink(missing_ok=True)
+    chemin_sql = str(source).replace("'", "''")
+    with duckdb.connect(str(provisoire)) as con:
+        con.execute(f"ATTACH '{chemin_sql}' AS complet (READ_ONLY)")
+        con.execute(f"CREATE SCHEMA {SCHEMA_AGENT}")
+        tables = [
+            t
+            for (t,) in con.execute(
+                "SELECT table_name FROM duckdb_tables() "
+                "WHERE database_name = 'complet' AND schema_name = ? ORDER BY 1",
+                [SCHEMA_AGENT],
+            ).fetchall()
+        ]
+        for t in tables:
+            nom = f'{SCHEMA_AGENT}."{t}"'
+            con.execute(f"CREATE TABLE {nom} AS SELECT * FROM complet.{nom}")
+        con.execute("DETACH complet")
+    provisoire.replace(cible)
+    return tables
+
+
 def main(argv: list[str] | None = None) -> None:
     parseur = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parseur.add_argument(
@@ -100,8 +139,9 @@ def main(argv: list[str] | None = None) -> None:
         print(
             f"{telecharger_departements()} lignes écrites dans {CHEMIN_REF_DEPARTEMENTS}"
         )
-    with duckdb.connect(str(CHEMIN_ENTREPOT)) as con:
+    with duckdb.connect(str(CHEMIN_ENTREPOT_COMPLET)) as con:
         print(f"gold.ref_departements : {creer_ref_departements(con)} lignes")
+    print(f"{CHEMIN_ENTREPOT} : {len(exporter_entrepot_agent())} tables")
 
 
 if __name__ == "__main__":
