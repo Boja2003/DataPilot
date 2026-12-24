@@ -12,3 +12,6 @@ wheels/
 data/*.duckdb
 .env
 .idea
+
+# Graphiques produits par l'agent
+sorties/

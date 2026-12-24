@@ -1,0 +1,18 @@
+# Questions sur la notice BAAC, avec la page qui contient la réponse (relevée à la main).
+# Vérifié par tests/test_outils.py : la bonne page doit être parmi les passages renvoyés.
+
+- {question: "Qu'est-ce qu'une personne tuée dans un accident ?", page: 2}
+- {question: "Quelle est la différence entre un blessé léger et un blessé hospitalisé ?", page: 2}
+- {question: "Qu'est-ce qu'un accident corporel ?", page: 2}
+- {question: "À quoi correspond le fichier BAAC et qui l'administre ?", page: 1}
+- {question: "Les blessés hospitalisés sont-ils comparables d'une année à l'autre ?", page: 1}
+- {question: "Comment sont traités les conducteurs en fuite ?", page: 3}
+- {question: "Comment un accident est-il géolocalisé ?", page: 3}
+- {question: "Quels sont les codes de la variable catv ?", page: 8}
+- {question: "Que signifie lum = 3 ?", page: 4}
+- {question: "Codes des conditions atmosphériques", page: 5}
+- {question: "Quels états de la surface de la chaussée existent ?", page: 7}
+- {question: "Que veut dire vma ?", page: 7}
+- {question: "Quels équipements de sécurité sont relevés, casque ou ceinture ?", page: 11}
+- {question: "Comment est codée la manœuvre avant l'accident ?", page: 9}
+- {question: "Quelles sont les actions possibles du piéton ?", page: 12}

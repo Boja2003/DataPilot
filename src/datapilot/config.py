@@ -15,6 +15,8 @@ CHEMIN_ENTREPOT_COMPLET = DOSSIER_DATA / "warehouse.duckdb"
 CHEMIN_ENTREPOT = Path(os.getenv("DATAPILOT_ENTREPOT", DOSSIER_DATA / "agent.duckdb"))
 CHEMIN_CATALOGUE = DOSSIER_DATA / "catalogue.yaml"
 CHEMIN_REF_DEPARTEMENTS = DOSSIER_DATA / "ref" / "departements.csv"
+DOSSIER_DOCS = DOSSIER_DATA / "docs"
+DOSSIER_GRAPHIQUES = RACINE / "sorties" / "graphiques"
 
 # Seul schéma exposé à l'agent : bronze, silver, audit et ref restent internes au pipeline.
 SCHEMA_AGENT = "gold"
@@ -35,3 +37,4 @@ OLLAMA_MAX_SORTIE = 1024
 
 DELAI_SQL_S = 10.0
 MAX_LIGNES = 1000
+LIGNES_POUR_LE_MODELE = 50  # au-delà, le résultat noierait le contexte du modèle
