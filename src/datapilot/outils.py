@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from datapilot.aide_sql import conseil_erreur, conseils_valeurs
 from datapilot.catalogue import charger
 from datapilot.config import (
+    CARACTERES_RESULTAT,
     DELAI_SQL_S,
     DOSSIER_GRAPHIQUES,
     LIGNES_POUR_LE_MODELE,
@@ -94,7 +95,11 @@ def formater(res: Resultat) -> str:
     lignes += [
         " | ".join(map(_cellule, ligne)) for ligne in res.lignes[:LIGNES_POUR_LE_MODELE]
     ]
-    return entete + "\n" + "\n".join(lignes)
+    tableau = "\n".join(lignes)
+    if len(tableau) > CARACTERES_RESULTAT:
+        tableau = tableau[:CARACTERES_RESULTAT].rsplit("\n", 1)[0]
+        entete += ". Affichage coupé : sélectionne moins de colonnes"
+    return f"{entete}\n{tableau}"
 
 
 class Outils:

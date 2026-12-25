@@ -17,6 +17,7 @@ CHEMIN_CATALOGUE = DOSSIER_DATA / "catalogue.yaml"
 CHEMIN_REF_DEPARTEMENTS = DOSSIER_DATA / "ref" / "departements.csv"
 DOSSIER_DOCS = DOSSIER_DATA / "docs"
 DOSSIER_GRAPHIQUES = RACINE / "sorties" / "graphiques"
+DOSSIER_TRACES = RACINE / "sorties" / "traces"
 
 # Seul schéma exposé à l'agent : bronze, silver, audit et ref restent internes au pipeline.
 SCHEMA_AGENT = "gold"
@@ -25,6 +26,7 @@ SCHEMA_AGENT = "gold"
 CHEMIN_GOLDEN = RACINE / "eval" / "golden.yaml"
 CHEMIN_GOLDEN_TEST = RACINE / "eval" / "golden_test.yaml"
 DOSSIER_RESULTATS = RACINE / "eval" / "resultats"
+DOSSIER_CAMPAGNE = DOSSIER_RESULTATS / "campagne"  # étape 1.7 : bras et répétitions
 
 # Modèle et budgets. Le nom exact du modèle servi est enregistré avec chaque résultat.
 FOURNISSEUR = os.getenv("DATAPILOT_FOURNISSEUR", "ollama")
@@ -38,3 +40,7 @@ OLLAMA_MAX_SORTIE = 1024
 DELAI_SQL_S = 10.0
 MAX_LIGNES = 1000
 LIGNES_POUR_LE_MODELE = 50  # au-delà, le résultat noierait le contexte du modèle
+CARACTERES_RESULTAT = 6000  # même limite, pour des lignes très larges
+
+# Budget de l'agent : un petit modèle qui tourne en rond doit s'arrêter seul.
+MAX_ETAPES = 10

@@ -14,7 +14,7 @@ import random
 import time
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from itertools import permutations
@@ -33,6 +33,7 @@ RESULTAT_DIFFERENT = "resultat_different"
 ERREUR_SQL = "erreur_sql"
 DELAI = "delai_depasse"
 REPONSE_ILLISIBLE = "reponse_illisible"
+SANS_REPONSE = "sans_reponse"  # l'agent a épuisé son budget ou n'a pas donné de SQL
 ERREUR_API = "erreur_api"  # panne, pas une erreur du modèle : l'exécution est à refaire
 
 
@@ -42,11 +43,14 @@ class Reponse:
 
     sql: str | None = None
     interpretation: str = ""
-    erreur: str | None = None  # REPONSE_ILLISIBLE ou ERREUR_API
+    erreur: str | None = None  # REPONSE_ILLISIBLE, SANS_REPONSE ou ERREUR_API
     detail: str = ""
     modele: str = ""
     tokens_entree: int = 0
     tokens_sortie: int = 0
+    trace: dict = field(
+        default_factory=dict
+    )  # chemin suivi par l'agent, s'il y en a un
 
 
 def normaliser(valeur):
@@ -129,14 +133,19 @@ def evaluer(
             "latence_s": latence,
             "tokens_entree": rep.tokens_entree,
             "tokens_sortie": rep.tokens_sortie,
+            **({"trace": rep.trace} if rep.trace else {}),
         }
         fiches.append(fiche)
         suivi(fiche)
     return fiches
 
 
-def intervalle(succes: list[bool], tirages: int = 2000) -> tuple[float, float]:
-    """Intervalle de confiance à 95 % par bootstrap (rééchantillonnage des questions)."""
+def intervalle(succes: list[float], tirages: int = 2000) -> tuple[float, float]:
+    """Intervalle de confiance à 95 % par bootstrap (rééchantillonnage des questions).
+
+    Avec plusieurs exécutions, donner la moyenne de chaque question : trois essais sur la même
+    question ne sont pas trois questions, et l'intervalle serait artificiellement étroit.
+    """
     alea = random.Random(0)
     n = len(succes)
     taux = sorted(sum(alea.choices(succes, k=n)) / n for _ in range(tirages))

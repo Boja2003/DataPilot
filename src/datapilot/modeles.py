@@ -1,13 +1,18 @@
 """Appel d'un modèle de langue, en local (Ollama) ou en ligne (Mistral).
 
-Les deux fournisseurs ont la même interface : __call__(systeme, question) -> Texte. Le reste
-du code ne sait pas lequel est utilisé, ce qui permet de les comparer à conditions égales.
+Les deux fournisseurs ont la même interface, ce qui permet de les comparer à conditions égales :
+- __call__(systeme, question) -> Texte : un appel, une réponse (la baseline) ;
+- converser(messages, outils) -> Tour : un tour de l'agent, qui peut demander des outils.
+
+L'agent garde la conversation dans un format neutre (Tour, RetourOutil). Chaque fournisseur la
+traduit dans le sien : c'est la seule vraie différence entre eux.
 """
 
 from __future__ import annotations
 
+import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 import httpx
@@ -26,6 +31,7 @@ from datapilot.config import (
 # Un token fait en moyenne 3 à 4 caractères en français. Moins d'un token pour 6 caractères
 # signifie qu'une partie du prompt a été coupée.
 CARACTERES_PAR_TOKEN_MAX = 6
+MISTRAL_CONTEXTE = 128_000
 
 
 class ArretEvaluation(RuntimeError):
@@ -44,11 +50,44 @@ class Texte:
     tokens_sortie: int
 
 
+@dataclass(frozen=True)
+class Appel:
+    """Un outil demandé par le modèle. Les arguments restent tels qu'il les a écrits."""
+
+    nom: str
+    arguments: str | dict
+    id: str = ""  # Mistral relie ainsi chaque résultat à sa demande
+
+
+@dataclass
+class Tour:
+    """Ce que le modèle répond : du texte, des appels d'outils, ou les deux."""
+
+    contenu: str = ""
+    appels: list[Appel] = field(default_factory=list)
+    modele: str = ""
+    tokens_entree: int = 0
+    tokens_sortie: int = 0
+
+
+@dataclass(frozen=True)
+class RetourOutil:
+    appel: Appel
+    texte: str
+
+
+# Conversation : textes de départ {"role", "content"}, puis tours du modèle et retours d'outils.
+Messages = list["dict | Tour | RetourOutil"]
+
+
 class Modele(Protocol):
     nom: str
     reglages: dict
+    contexte: int  # tokens que le modèle peut lire et écrire en un appel
 
     def __call__(self, systeme: str, question: str) -> Texte: ...
+
+    def converser(self, messages: Messages, outils: list[dict]) -> Tour: ...
 
 
 def _messages(systeme: str, question: str) -> list[dict]:
@@ -61,6 +100,7 @@ def _messages(systeme: str, question: str) -> list[dict]:
 class ModeleOllama:
     def __init__(self, nom: str, schema: dict | None = None, http=None):
         self.nom, self.schema = nom, schema
+        self.contexte = OLLAMA_CONTEXTE
         self.http = http or httpx.Client(base_url=OLLAMA_URL, timeout=900)
         self.reglages = {
             "temperature": 0,
@@ -69,18 +109,18 @@ class ModeleOllama:
             "num_predict": OLLAMA_MAX_SORTIE,
         }
 
-    def __call__(self, systeme: str, question: str) -> Texte:
+    def _poster(self, messages: list[dict], **options) -> dict:
         try:
             rep = self.http.post(
                 "/api/chat",
                 json={
                     "model": self.nom,
-                    "messages": _messages(systeme, question),
-                    "format": self.schema or "json",
+                    "messages": messages,
                     "think": False,  # pas de raisonnement préalable : un appel simple
                     "stream": False,
                     "keep_alive": "30m",
                     "options": self.reglages,
+                    **options,
                 },
             )
         except httpx.ConnectError as e:
@@ -93,7 +133,10 @@ class ModeleOllama:
             raise ArretEvaluation(f"Requête refusée par Ollama : {rep.text[:300]}")
         if rep.status_code >= 500:
             raise PanneModele(f"Ollama {rep.status_code} : {rep.text[:300]}")
-        corps = rep.json()
+        return rep.json()
+
+    def __call__(self, systeme: str, question: str) -> Texte:
+        corps = self._poster(_messages(systeme, question), format=self.schema or "json")
         lus = corps.get("prompt_eval_count", 0)
         # Ollama coupe sans erreur un prompt plus long que num_ctx : on le détecte ici.
         if lus < len(systeme) / CARACTERES_PAR_TOKEN_MAX:
@@ -105,30 +148,112 @@ class ModeleOllama:
             corps["message"]["content"], corps["model"], lus, corps.get("eval_count", 0)
         )
 
+    @staticmethod
+    def _traduire(message) -> dict:
+        if isinstance(message, Tour):
+            appels = [
+                {"function": {"name": a.nom, "arguments": a.arguments}}
+                for a in message.appels
+            ]
+            return {
+                "role": "assistant",
+                "content": message.contenu,
+                "tool_calls": appels,
+            }
+        if isinstance(message, RetourOutil):
+            return {
+                "role": "tool",
+                "tool_name": message.appel.nom,
+                "content": message.texte,
+            }
+        return message
+
+    def converser(self, messages: Messages, outils: list[dict]) -> Tour:
+        corps = self._poster([self._traduire(m) for m in messages], tools=outils)
+        message = corps["message"]
+        return Tour(
+            contenu=(message.get("content") or "").strip(),
+            appels=[
+                Appel(a["function"]["name"], a["function"].get("arguments") or {})
+                for a in message.get("tool_calls") or []
+            ],
+            modele=corps["model"],
+            tokens_entree=corps.get("prompt_eval_count", 0),
+            tokens_sortie=corps.get("eval_count", 0),
+        )
+
 
 class ModeleMistral:
     def __init__(self, nom: str, client: Mistral):
         self.nom, self.client = nom, client
+        self.contexte = MISTRAL_CONTEXTE
         self.reglages = {"temperature": 0}
 
-    def __call__(self, systeme: str, question: str) -> Texte:
+    def _completer(self, messages: list[dict], **options):
         try:
-            rep = self.client.chat.complete(
-                model=self.nom,
-                messages=_messages(systeme, question),
-                response_format={"type": "json_object"},
-                **self.reglages,
+            return self.client.chat.complete(
+                model=self.nom, messages=messages, **options, **self.reglages
             )
         except (MistralError, NoResponseError, httpx.HTTPError) as e:
             message = f"{type(e).__name__} : {e}"[:500]
             if getattr(e, "status_code", None) in (400, 401, 402, 403, 404):
                 raise ArretEvaluation(message) from e
             raise PanneModele(message) from e
+
+    def __call__(self, systeme: str, question: str) -> Texte:
+        rep = self._completer(
+            _messages(systeme, question), response_format={"type": "json_object"}
+        )
         return Texte(
             rep.choices[0].message.content,
             rep.model,
             rep.usage.prompt_tokens or 0,
             rep.usage.completion_tokens or 0,
+        )
+
+    @staticmethod
+    def _traduire(message) -> dict:
+        if isinstance(message, Tour):
+            traduit = {"role": "assistant", "content": message.contenu}
+            if message.appels:
+                traduit["tool_calls"] = [
+                    {
+                        "id": a.id,
+                        "function": {
+                            "name": a.nom,
+                            "arguments": a.arguments
+                            if isinstance(a.arguments, str)
+                            else json.dumps(a.arguments, ensure_ascii=False),
+                        },
+                    }
+                    for a in message.appels
+                ]
+            return traduit
+        if isinstance(message, RetourOutil):
+            return {
+                "role": "tool",
+                "name": message.appel.nom,
+                "tool_call_id": message.appel.id,
+                "content": message.texte,
+            }
+        return message
+
+    def converser(self, messages: Messages, outils: list[dict]) -> Tour:
+        rep = self._completer(
+            [self._traduire(m) for m in messages], tools=outils, tool_choice="auto"
+        )
+        message = rep.choices[0].message
+        return Tour(
+            contenu=(
+                message.content if isinstance(message.content, str) else ""
+            ).strip(),
+            appels=[
+                Appel(a.function.name, a.function.arguments, a.id or "")
+                for a in message.tool_calls or []
+            ],
+            modele=rep.model,
+            tokens_entree=rep.usage.prompt_tokens or 0,
+            tokens_sortie=rep.usage.completion_tokens or 0,
         )
 
 
