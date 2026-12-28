@@ -14,6 +14,7 @@ from datapilot.modeles import Appel, ArretEvaluation, PanneModele, Tour
 from datapilot.rapport import mcnemar, mesurer, verdicts_majoritaires
 
 SQL = "SELECT count(*) AS n FROM fact_accidents"
+REPONSE = {"reponse": "3", "sql": SQL, "interpretation": "Tous les accidents."}
 QUESTIONS = [
     {
         "id": f"q{i}",
@@ -36,14 +37,14 @@ class FauxModele:
     def __init__(self, pannes=(), reglages=None):
         self.pannes, self.reglages, self.questions = pannes, reglages or {}, []
 
-    def converser(self, messages, outils):
+    def converser(self, messages, outils, relance=0):
         question = messages[1]["content"]
         if question in self.pannes:
             raise PanneModele("coupure")
         if len(messages) == 2:
             self.questions.append(question)
             return Tour(appels=[Appel("run_sql", {"sql": SQL})], tokens_entree=10)
-        return Tour(appels=[Appel("repondre", {"reponse": "3", "sql": SQL})])
+        return Tour(appels=[Appel("repondre", REPONSE)])
 
 
 @pytest.fixture

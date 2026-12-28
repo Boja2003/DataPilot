@@ -72,6 +72,7 @@ assert METHODE_SCHEMA in CONSIGNES  # sinon le bras B garderait la consigne du b
 RAPPEL_REPONDRE = (
     "Termine en appelant l'outil repondre, ou appelle un autre outil si besoin."
 )
+MAX_RAPPEL = 800
 MAX_TEXTE_TRACE = 500  # le schéma complet, répété 72 fois, alourdirait les résultats
 CARACTERES_PAR_TOKEN = 3  # estimation prudente, pour ne pas déborder du contexte
 
@@ -88,13 +89,17 @@ class ArgsRepondre(BaseModel):
     )
     interpretation: str = Field(
         default="",
-        description="Interprétation choisie si la question est ambiguë, sinon vide",
+        description="Comment tu as compris la question, en une phrase : ce que tu as compté, "
+        "la période, et le sens donné aux mots vagues. Toujours rempli.",
     )
 
 
 def _outil_repondre() -> dict:
     schema = ArgsRepondre.model_json_schema()
     schema.pop("title")
+    # Annoncé obligatoire, mais un oubli est géré dans _repondre plutôt que rejeté.
+    schema["required"].append("interpretation")
+    schema["properties"]["interpretation"].pop("default")
     for propriete in schema["properties"].values():
         propriete.pop("title")
     return {
@@ -145,9 +150,33 @@ def _arguments(appel: Appel) -> dict:
     return appel.arguments
 
 
+def _identiques(etape: Etape, appel: Appel) -> bool:
+    if etape.outil != appel.nom:
+        return False
+    a, b = etape.arguments, appel.arguments
+    if appel.nom == "run_sql" and isinstance(a, dict) and isinstance(b, dict):
+        return _cle(str(a.get("sql"))) == _cle(str(b.get("sql")))
+    return a == b
+
+
 def _cle(sql: str) -> str:
     """Pour reconnaître deux fois la même requête malgré les espaces ou le « ; » final."""
     return " ".join(sql.split()).rstrip("; ")
+
+
+def _refus_repetition(deja: Etape) -> str:
+    """Rappelle ce que l'appel avait donné : c'est ce que le modèle a perdu de vue."""
+    debut = f"ERREUR : tu as déjà fait exactement cet appel à l'étape {deja.numero}."
+    rappel = deja.texte[:MAX_RAPPEL]
+    if deja.ok:
+        return (
+            f"{debut} Il avait réussi :\n{rappel}\nSi ce résultat répond à la question, "
+            "appelle repondre. Sinon, écris une requête différente."
+        )
+    return (
+        f"{debut} Il avait échoué :\n{rappel}\nNe le renvoie pas : corrige précisément cette "
+        "erreur, ou pars d'une requête plus simple."
+    )
 
 
 class Agent:
@@ -194,8 +223,11 @@ class Agent:
             {"role": "user", "content": ex.question},
         ]
         dernier_texte = ""
+        relance = 0  # tours de suite où le modèle n'a fait que se répéter
+        debut_repetition = 0
         for numero in range(1, self.max_etapes + 1):
-            tour = self._demander(messages, ex)
+            tour = self._demander(messages, ex, relance)
+            position = len(messages)
             messages.append(tour)
             if not tour.appels:
                 # Le modèle a répondu en texte libre. On le lui rappelle une fois, puis on
@@ -206,6 +238,7 @@ class Agent:
                 dernier_texte = tour.contenu or "(vide)"
                 messages.append({"role": "user", "content": RAPPEL_REPONDRE})
                 continue
+            repetition = all(self._deja_fait(a, ex) for a in tour.appels)
             for appel in tour.appels:
                 retour = self._executer(appel, ex, numero)
                 if ex.reponse is not None:
@@ -214,19 +247,33 @@ class Agent:
                 if numero == self.max_etapes - 1:
                     texte += "\n\nDERNIÈRE ÉTAPE : appelle repondre maintenant."
                 messages.append(RetourOutil(appel, texte))
+            if repetition:
+                # Une seule répétition reste visible : plus la conversation en contient, plus
+                # le modèle a tendance à imiter ce motif.
+                if relance:
+                    del messages[debut_repetition:position]
+                else:
+                    debut_repetition = position
+                relance += 1
+            else:
+                relance = 0
             if self._contexte_plein(messages, tour):
                 ex.erreur = "contexte épuisé"
                 return
         ex.erreur = "budget d'étapes épuisé"
 
-    def _demander(self, messages: Messages, ex: Execution) -> Tour:
+    @staticmethod
+    def _deja_fait(appel: Appel, ex: Execution) -> Etape | None:
+        return next((e for e in ex.etapes if _identiques(e, appel)), None)
+
+    def _demander(self, messages: Messages, ex: Execution, relance: int) -> Tour:
         with observer(
             "modele",
             "generation",
             model=self.modele.nom,
             input=[m if isinstance(m, dict) else asdict(m) for m in messages],
         ) as trace:
-            tour = self.modele.converser(messages, self.schemas)
+            tour = self.modele.converser(messages, self.schemas, relance)
             trace.update(
                 output=asdict(tour),
                 usage_details={
@@ -244,22 +291,11 @@ class Agent:
         debut = time.perf_counter()
         with observer(appel.nom, "tool", input=appel.arguments) as trace:
             # Les outils sont déterministes : refaire le même appel ne peut rien apprendre.
-            deja = next(
-                (
-                    e.numero
-                    for e in ex.etapes
-                    if (e.outil, e.arguments) == (appel.nom, appel.arguments)
-                ),
-                None,
-            )
+            deja = self._deja_fait(appel, ex)
             if appel.nom == "repondre":
                 retour = self._repondre(appel, ex)
             elif deja:
-                retour = Retour(
-                    f"ERREUR : tu as déjà fait exactement cet appel à l'étape {deja}, le "
-                    "résultat serait le même. Change d'approche ou appelle repondre.",
-                    ok=False,
-                )
+                retour = Retour(_refus_repetition(deja), ok=False)
             else:
                 retour = self.outils.appeler(appel.nom, appel.arguments)
                 if retour.resultat:
@@ -299,6 +335,14 @@ class Agent:
                 "Cette requête n'avait pas été exécutée avec run_sql. Voici son "
                 f"résultat :\n{retour.texte}\nRappelle repondre avec cette requête et "
                 "une réponse conforme à ce résultat.",
+                ok=False,
+            )
+        if not args.interpretation and not any(
+            e.outil == "repondre" for e in ex.etapes
+        ):
+            return Retour(  # demandé une seule fois : mieux vaut une réponse sans, qu'aucune
+                "Réponse presque complète : rappelle repondre en remplissant interpretation "
+                "(ce que tu as compté, la période, le sens donné aux mots vagues).",
                 ok=False,
             )
         ex.reponse, ex.sql = args.reponse, sql or None

@@ -13,6 +13,7 @@ from datapilot.agent import RAPPEL_REPONDRE, Agent, enregistrer
 from datapilot.entrepot import connexion
 from datapilot.evaluation import ERREUR_API, JUSTE, SANS_REPONSE, juger
 from datapilot.modeles import (
+    TEMPERATURE_RELANCE,
     Appel,
     ArretEvaluation,
     ModeleMistral,
@@ -30,10 +31,11 @@ class FauxModele:
     nom, reglages, contexte = "faux", {}, 16_384
 
     def __init__(self, *tours):
-        self.tours, self.vus = list(tours), []
+        self.tours, self.vus, self.relances = list(tours), [], []
 
-    def converser(self, messages, outils):
+    def converser(self, messages, outils, relance=0):
         self.vus.append(list(messages))
+        self.relances.append(relance)
         tour = self.tours.pop(0)
         if isinstance(tour, Exception):
             raise tour
@@ -44,8 +46,8 @@ def outil(nom, **arguments):
     return Tour(appels=[Appel(nom, arguments)], modele="faux", tokens_entree=100)
 
 
-def repondre(sql=SQL, reponse="Il y en a 3.", **reste):
-    return outil("repondre", reponse=reponse, sql=sql, **reste)
+def repondre(sql=SQL, reponse="Il y en a 3.", interpretation="Tous les accidents."):
+    return outil("repondre", reponse=reponse, sql=sql, interpretation=interpretation)
 
 
 @pytest.fixture(scope="module")
@@ -100,8 +102,40 @@ def test_le_modele_se_corrige_apres_une_erreur(lancer):
 
 
 def test_un_appel_repete_n_est_pas_refait(lancer):
-    ex, _ = lancer(outil("run_sql", sql=SQL), outil("run_sql", sql=SQL), repondre())
+    ex, modele = lancer(
+        outil("run_sql", sql=SQL), outil("run_sql", sql=f"  {SQL} ;"), repondre()
+    )
     assert "déjà fait exactement cet appel à l'étape 1" in ex.etapes[1].texte
+    assert "Il avait réussi" in ex.etapes[1].texte
+    assert "\n3" in ex.etapes[1].texte  # le résultat lui est rappelé
+    assert modele.relances == [0, 0, 1]
+
+
+def test_sortie_de_boucle(lancer):
+    """Relances de plus en plus différentes, et une seule répétition visible à la fois."""
+    faux = outil("run_sql", sql="SELECT zzz FROM fact_accidents")
+    ex, modele = lancer(faux, faux, faux, faux, outil("run_sql", sql=SQL), repondre())
+    assert modele.relances == [0, 0, 1, 2, 3, 0]
+    assert "Il avait échoué" in ex.etapes[1].texte
+    assert "zzz" in ex.etapes[1].texte
+    # Consignes, question, l'appel d'origine et une répétition, chacun avec son retour.
+    assert [len(vus) for vus in modele.vus] == [2, 4, 6, 6, 6, 8]
+    assert len(ex.etapes) == 6  # la trace, elle, garde tout
+    assert ex.sql == SQL
+
+
+def test_interpretation_demandee_une_seule_fois(lancer):
+    sans = repondre(interpretation="")
+    ex, _ = lancer(outil("run_sql", sql=SQL), sans, repondre())
+    assert "interpretation" in ex.etapes[1].texte
+    assert ex.interpretation == "Tous les accidents."
+    ex, _ = lancer(outil("run_sql", sql=SQL), sans, sans)
+    assert (ex.reponse, ex.interpretation) == ("Il y en a 3.", "")
+
+
+def test_interpretation_annoncee_obligatoire():
+    parametres = module_agent._outil_repondre()["function"]["parameters"]
+    assert parametres["required"] == ["reponse", "sql", "interpretation"]
 
 
 def test_reponse_avec_un_sql_jamais_execute_est_renvoyee_au_modele(lancer):
@@ -209,6 +243,11 @@ def test_ollama_conversation_et_appels():
     _, demande, retour = recues[0]["messages"]
     assert demande["tool_calls"][0]["function"]["arguments"] == {"sql": SQL}
     assert retour == {"role": "tool", "tool_name": "run_sql", "content": "3"}
+    assert recues[0]["options"]["temperature"] == 0
+    ModeleOllama("m", http=http).converser(CONVERSATION, [], relance=2)
+    options = recues[1]["options"]
+    assert (options["temperature"], options["seed"]) == (TEMPERATURE_RELANCE, 2)
+    assert options["num_ctx"] == recues[0]["options"]["num_ctx"]
     assert "format" not in recues[0]  # un format imposé empêcherait les appels d'outils
 
 
@@ -235,6 +274,8 @@ def test_mistral_conversation_et_appels():
     _, demande, retour = recues[0]["messages"]
     assert json.loads(demande["tool_calls"][0]["function"]["arguments"]) == {"sql": SQL}
     assert (retour["tool_call_id"], retour["content"]) == ("a1", "3")
+    modele.converser(CONVERSATION, outils, relance=1)
+    assert [r["temperature"] for r in recues] == [0, TEMPERATURE_RELANCE]
 
 
 # --- traces Langfuse

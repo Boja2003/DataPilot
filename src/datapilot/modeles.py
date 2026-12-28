@@ -32,6 +32,9 @@ from datapilot.config import (
 # signifie qu'une partie du prompt a été coupée.
 CARACTERES_PAR_TOKEN_MAX = 6
 MISTRAL_CONTEXTE = 128_000
+# À température 0, un modèle qui se répète refait le même choix indéfiniment. Le hasard ne sert
+# qu'à sortir de là, et la graine fixe garde l'exécution reproductible.
+TEMPERATURE_RELANCE = 0.7
 
 
 class ArretEvaluation(RuntimeError):
@@ -87,7 +90,11 @@ class Modele(Protocol):
 
     def __call__(self, systeme: str, question: str) -> Texte: ...
 
-    def converser(self, messages: Messages, outils: list[dict]) -> Tour: ...
+    def converser(
+        self, messages: Messages, outils: list[dict], relance: int = 0
+    ) -> Tour:
+        """relance > 0 : le modèle vient de se répéter, on introduit un peu de hasard."""
+        ...
 
 
 def _messages(systeme: str, question: str) -> list[dict]:
@@ -168,8 +175,15 @@ class ModeleOllama:
             }
         return message
 
-    def converser(self, messages: Messages, outils: list[dict]) -> Tour:
-        corps = self._poster([self._traduire(m) for m in messages], tools=outils)
+    def converser(
+        self, messages: Messages, outils: list[dict], relance: int = 0
+    ) -> Tour:
+        reglages = self.reglages
+        if relance:
+            reglages = {**reglages, "temperature": TEMPERATURE_RELANCE, "seed": relance}
+        corps = self._poster(
+            [self._traduire(m) for m in messages], tools=outils, options=reglages
+        )
         message = corps["message"]
         return Tour(
             contenu=(message.get("content") or "").strip(),
@@ -192,7 +206,7 @@ class ModeleMistral:
     def _completer(self, messages: list[dict], **options):
         try:
             return self.client.chat.complete(
-                model=self.nom, messages=messages, **options, **self.reglages
+                model=self.nom, messages=messages, **{**self.reglages, **options}
             )
         except (MistralError, NoResponseError, httpx.HTTPError) as e:
             message = f"{type(e).__name__} : {e}"[:500]
@@ -238,9 +252,15 @@ class ModeleMistral:
             }
         return message
 
-    def converser(self, messages: Messages, outils: list[dict]) -> Tour:
+    def converser(
+        self, messages: Messages, outils: list[dict], relance: int = 0
+    ) -> Tour:
+        reglages = {"temperature": TEMPERATURE_RELANCE} if relance else {}
         rep = self._completer(
-            [self._traduire(m) for m in messages], tools=outils, tool_choice="auto"
+            [self._traduire(m) for m in messages],
+            tools=outils,
+            tool_choice="auto",
+            **reglages,
         )
         message = rep.choices[0].message
         return Tour(

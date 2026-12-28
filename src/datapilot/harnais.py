@@ -36,6 +36,19 @@ from datapilot.golden import lire
 from datapilot.modeles import ArretEvaluation, Modele, creer_modele
 from datapilot.outils import Outils
 
+# Le comportement de l'agent dépend aussi de son code, pas seulement de ses consignes.
+CODE_AGENT = [
+    "agent.py",
+    "aide_sql.py",
+    "documentation.py",
+    "entrepot.py",
+    "garde_fous.py",
+    "graphiques.py",
+    "modeles.py",
+    "outils.py",
+    "recherche.py",
+    "schema.py",
+]
 MAX_PANNES = 3  # d'affilée : le modèle est en panne, inutile d'insister
 
 
@@ -64,6 +77,9 @@ def construire(
         modele = modele or creer_modele("ollama", bras.modele)
         systeme = Agent(modele, Outils(con), catalogue_complet=bras.catalogue_complet)
         definition = [systeme.consignes, systeme.schemas, systeme.max_etapes]
+        definition += [
+            Path(__file__).with_name(f).read_text(encoding="utf-8") for f in CODE_AGENT
+        ]
     else:
         modele = modele or creer_modele("ollama", bras.modele, baseline.SCHEMA_REPONSE)
         systeme = baseline.Baseline(modele)
