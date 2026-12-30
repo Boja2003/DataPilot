@@ -227,4 +227,4 @@ def test_une_panne_n_est_pas_un_echec(con, tmp_path):
 
 
 def test_bras_connus():
-    assert set(harnais.BRAS) == {"A", "B", "C", "A9", "D"}
+    assert set(harnais.BRAS) == {"A", "B", "C", "L", "E", "A9", "D"}

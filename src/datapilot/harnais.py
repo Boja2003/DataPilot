@@ -33,6 +33,7 @@ from datapilot.config import (
 from datapilot.entrepot import connexion
 from datapilot.evaluation import ERREUR_API, Reponse, evaluer
 from datapilot.golden import lire
+from datapilot.graphe import AgentGraphe
 from datapilot.modeles import ArretEvaluation, Modele, creer_modele
 from datapilot.outils import Outils
 
@@ -58,12 +59,22 @@ class Bras:
     modele: str
     agent: bool = True
     catalogue_complet: bool = False
+    graphe: bool = False
+    relecteur: bool = False
 
 
 BRAS = {
     "A": Bras("Baseline, un seul appel", "qwen3.5:4b", agent=False),
     "B": Bras("Agent, catalogue complet", "qwen3.5:4b", catalogue_complet=True),
     "C": Bras("Agent complet", "qwen3.5:4b"),
+    "L": Bras("B en LangGraph", "qwen3.5:4b", catalogue_complet=True, graphe=True),
+    "E": Bras(
+        "L avec relecture du SQL",
+        "qwen3.5:4b",
+        catalogue_complet=True,
+        graphe=True,
+        relecteur=True,
+    ),
     "A9": Bras("Baseline, modèle 9b", "qwen3.5:9b", agent=False),
     "D": Bras("Agent complet, modèle 9b", "qwen3.5:9b"),
 }
@@ -75,11 +86,23 @@ def construire(
     """Le système à tester, et une empreinte de tout ce qui définit son comportement."""
     if bras.agent:
         modele = modele or creer_modele("ollama", bras.modele)
-        systeme = Agent(modele, Outils(con), catalogue_complet=bras.catalogue_complet)
+        options = {"catalogue_complet": bras.catalogue_complet}
+        if bras.graphe:
+            systeme = AgentGraphe(
+                modele, Outils(con), relecteur=bras.relecteur, **options
+            )
+        else:
+            systeme = Agent(modele, Outils(con), **options)
         definition = [systeme.consignes, systeme.schemas, systeme.max_etapes]
         definition += [
             Path(__file__).with_name(f).read_text(encoding="utf-8") for f in CODE_AGENT
         ]
+        if bras.graphe:
+            definition.append(bras.relecteur)
+            definition += [
+                Path(__file__).with_name(f).read_text(encoding="utf-8")
+                for f in ("graphe.py", "cout.py", "relecture.py")
+            ]
     else:
         modele = modele or creer_modele("ollama", bras.modele, baseline.SCHEMA_REPONSE)
         systeme = baseline.Baseline(modele)

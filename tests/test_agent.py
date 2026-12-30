@@ -1,4 +1,8 @@
-"""La boucle de l'agent, testée avec un faux modèle qui récite un scénario."""
+"""La boucle de l'agent, testée avec un faux modèle qui récite un scénario.
+
+Chaque scénario passe deux fois : boucle maison (1.6) et LangGraph (1.8) doivent se comporter
+exactement pareil.
+"""
 
 import json
 
@@ -12,6 +16,7 @@ from datapilot import observabilite
 from datapilot.agent import RAPPEL_REPONDRE, Agent, enregistrer
 from datapilot.entrepot import connexion
 from datapilot.evaluation import ERREUR_API, JUSTE, SANS_REPONSE, juger
+from datapilot.graphe import AgentGraphe
 from datapilot.modeles import (
     TEMPERATURE_RELANCE,
     Appel,
@@ -61,13 +66,19 @@ def entrepot(tmp_path_factory):
     return chemin
 
 
+@pytest.fixture(params=[Agent, AgentGraphe])
+def classe(request):
+    return request.param
+
+
 @pytest.fixture
-def lancer(entrepot, tmp_path):
+def lancer(classe, entrepot, tmp_path):
     with connexion(entrepot) as con:
 
         def _lancer(*tours, **options):
             modele = FauxModele(*tours)
-            ex = Agent(modele, Outils(con, tmp_path), **options).executer("Combien ?")
+            agent = classe(modele, Outils(con, tmp_path), **options)
+            ex = agent.executer("Combien ?")
             return ex, modele
 
         yield _lancer
@@ -195,12 +206,12 @@ def test_arret_avant_de_deborder_du_contexte(lancer):
     assert ex.erreur == "contexte épuisé"
 
 
-def test_interface_d_evaluation(entrepot):
+def test_interface_d_evaluation(classe, entrepot):
     q = {"sql_reference": "SELECT 3", "ordre_compte": False}
     with connexion(entrepot) as con:
 
         def verdict(*tours):
-            systeme = Agent(FauxModele(*tours), Outils(con), max_etapes=2)
+            systeme = classe(FauxModele(*tours), Outils(con), max_etapes=2)
             return juger(q, systeme("Combien ?"), con)["verdict"]
 
         assert verdict(outil("run_sql", sql=SQL), repondre()) == JUSTE
@@ -288,7 +299,7 @@ def test_langfuse_desactive_sans_cles(monkeypatch):
     observabilite.envoyer()
 
 
-def test_langfuse_une_trace_par_question(lancer, monkeypatch):
+def test_langfuse_une_trace_par_question(classe, lancer, monkeypatch):
     """Le vrai SDK, avec un exportateur en mémoire : rien ne part sur le réseau."""
     from langfuse import Langfuse
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
@@ -297,7 +308,7 @@ def test_langfuse_une_trace_par_question(lancer, monkeypatch):
 
     memoire = InMemorySpanExporter()
     client = Langfuse(
-        public_key="pk-test",
+        public_key=f"pk-{classe.__name__}",  # le SDK réutilise un client de même clé
         secret_key="sk-test",
         base_url="http://x",
         span_exporter=memoire,

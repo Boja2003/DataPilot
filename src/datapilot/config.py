@@ -18,6 +18,7 @@ CHEMIN_REF_DEPARTEMENTS = DOSSIER_DATA / "ref" / "departements.csv"
 DOSSIER_DOCS = DOSSIER_DATA / "docs"
 DOSSIER_GRAPHIQUES = RACINE / "sorties" / "graphiques"
 DOSSIER_TRACES = RACINE / "sorties" / "traces"
+CHEMIN_CONVERSATIONS = RACINE / "sorties" / "conversations.sqlite"  # questions en pause
 
 # Seul schéma exposé à l'agent : bronze, silver, audit et ref restent internes au pipeline.
 SCHEMA_AGENT = "gold"
