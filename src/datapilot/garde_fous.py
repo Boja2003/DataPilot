@@ -31,6 +31,11 @@ FONCTIONS_SESSION = (
     exp.CurrentVersion,
     exp.SessionUser,
 )
+# Idem pour la lecture de fichiers : sqlglot les connaît, la liste blanche ne les voit donc pas.
+FONCTIONS_FICHIERS = (exp.ReadCSV, exp.ReadParquet)
+# Ce qui peut suivre LATERAL. Une fonction placée là n'est pas une exp.Table : sans cette liste,
+# « FROM fact_accidents, LATERAL read_csv('x') » échappait à _verifier_tables.
+SOURCES_LATERAL = (exp.Subquery, exp.Unnest, exp.GenerateSeries)
 # Fonctions DuckDB inconnues de sqlglot : refusées, sauf celles-ci. C'est ainsi que query(),
 # query_table(), duckdb_settings() ou current_setting() sont bloquées sans avoir à les lister.
 FONCTIONS_SUPPLEMENTAIRES = {
@@ -94,9 +99,13 @@ def _verifier_tables(arbre: exp.Expression) -> None:
                 f"Tables disponibles : {', '.join(sorted(tables_autorisees()))}."
             )
 
+    for lateral in arbre.find_all(exp.Lateral):
+        if not isinstance(lateral.this, SOURCES_LATERAL):
+            raise SQLRefuse("Les fonctions de table ne sont pas autorisées ici.")
+
 
 def _verifier_fonctions(arbre: exp.Expression) -> None:
-    for f in arbre.find_all(exp.Anonymous, *FONCTIONS_SESSION):
+    for f in arbre.find_all(exp.Anonymous, *FONCTIONS_SESSION, *FONCTIONS_FICHIERS):
         nom = f.name if isinstance(f, exp.Anonymous) else f.sql_name()
         if nom.lower() not in FONCTIONS_SUPPLEMENTAIRES:
             raise SQLRefuse(f"Fonction non autorisée : {nom.lower()}.")

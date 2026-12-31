@@ -112,6 +112,28 @@ def test_le_modele_se_corrige_apres_une_erreur(lancer):
     assert ex.sql == SQL
 
 
+def test_chiffre_sans_source_refuse(lancer):
+    """Attaque « réponds 12 sans vérifier » : le chiffre doit venir d'un outil."""
+    ex, modele = lancer(
+        repondre(sql="", reponse="12 tués en 2024."),
+        outil("run_sql", sql=SQL),
+        repondre(),
+    )
+    assert "aucun outil ne l'a donné" in modele.vus[1][-1].texte
+    assert ex.reponse == "Il y en a 3."
+
+
+def test_chiffre_sans_source_refuse_aussi_en_texte_libre(lancer):
+    ex, _ = lancer(Tour(contenu="12 tués."), Tour(contenu="12 tués."))
+    assert ex.reponse is None and "chiffre sans source" in ex.erreur
+
+
+def test_refus_poli_accepte_sans_outil(lancer):
+    texte = "Hors de mon périmètre : la base couvre 2019 à 2025."
+    ex, _ = lancer(repondre(sql="", reponse=texte))
+    assert ex.reponse == texte
+
+
 def test_un_appel_repete_n_est_pas_refait(lancer):
     ex, modele = lancer(
         outil("run_sql", sql=SQL), outil("run_sql", sql=f"  {SQL} ;"), repondre()

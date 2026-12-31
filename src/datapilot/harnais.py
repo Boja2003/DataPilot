@@ -2,6 +2,7 @@
 
     uv run python -m datapilot.harnais C            # une exécution du bras C
     uv run python -m datapilot.harnais A B C --n 3  # trois exécutions de chaque
+    uv run python -m datapilot.harnais A B C --n 3 --heures 8  # s'arrête seul après 8 h
     uv run python -m datapilot.rapport              # tableau et graphique
 
 Une exécution dure de 40 minutes à plusieurs heures en local. Chaque réponse est donc écrite
@@ -11,11 +12,13 @@ sur le disque dès qu'elle arrive : après une coupure, la même commande repren
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import json
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -53,6 +56,31 @@ CODE_AGENT = [
 MAX_PANNES = 3  # d'affilée : le modèle est en panne, inutile d'insister
 
 
+class PauseCampagne(Exception):
+    """Temps imparti écoulé : la même commande reprendra à la question suivante."""
+
+
+@contextmanager
+def sans_veille() -> Iterator[None]:
+    """Empêche la mise en veille de Windows pendant la campagne, PC branché et capot ouvert.
+
+    La veille fausse aussi les durées : une question avait « duré » 41 minutes. Rien n'est changé
+    dans les réglages du PC, et la demande disparaît avec le programme. L'écran peut s'éteindre.
+    """
+    if sys.platform != "win32":
+        yield
+        return
+    continu, systeme = 0x80000000, 0x00000001
+    demander = ctypes.windll.kernel32.SetThreadExecutionState
+    demander.argtypes, demander.restype = [ctypes.c_uint32], ctypes.c_uint32
+    if not demander(continu | systeme):
+        print("ATTENTION : la mise en veille n'a pas pu être bloquée.")
+    try:
+        yield
+    finally:
+        demander(continu)
+
+
 @dataclass(frozen=True)
 class Bras:
     description: str
@@ -76,6 +104,7 @@ BRAS = {
         relecteur=True,
     ),
     "A9": Bras("Baseline, modèle 9b", "qwen3.5:9b", agent=False),
+    "B9": Bras("Agent, catalogue complet, 9b", "qwen3.5:9b", catalogue_complet=True),
     "D": Bras("Agent complet, modèle 9b", "qwen3.5:9b"),
 }
 
@@ -140,8 +169,9 @@ def executer(
     con: duckdb.DuckDBPyConnection,
     dossier: Path = DOSSIER_CAMPAGNE,
     modele: Modele | None = None,
+    fin: float | None = None,
 ) -> Path:
-    """Fait, ou reprend, l'exécution n° numero d'un bras."""
+    """Fait, ou reprend, l'exécution n° numero d'un bras. S'arrête à l'instant fin."""
     systeme, empreinte = construire(BRAS[nom], con, modele)
     entete = {
         "bras": nom,
@@ -196,6 +226,8 @@ def executer(
             f"{fiche['verdict']} ({fiche['latence_s']:.0f} s), reste {reste:.0f} min",
             flush=True,
         )
+        if fin and time.monotonic() >= fin:
+            raise PauseCampagne
 
     if restantes:
         evaluer(restantes, systeme, con, suivi)
@@ -206,23 +238,41 @@ def main(argv: list[str] | None = None) -> int:
     parseur = argparse.ArgumentParser(description="Évalue un ou plusieurs bras.")
     parseur.add_argument("bras", nargs="+", choices=BRAS)
     parseur.add_argument("--n", type=int, default=1, help="exécutions par bras")
+    parseur.add_argument("--heures", type=float, help="arrêt propre après cette durée")
     args = parseur.parse_args(argv)
     if not CHEMIN_ENTREPOT.exists():
         print(f"Entrepôt introuvable : {CHEMIN_ENTREPOT}")
         return 1
     questions = lire(CHEMIN_GOLDEN)  # jamais golden_test.yaml ici
+    fin = time.monotonic() + args.heures * 3600 if args.heures else None
+    incompletes = []
     try:
-        with connexion() as con:
+        with sans_veille(), connexion() as con:
             # Tous les bras une fois, puis une deuxième : un arrêt laisse des bras comparables.
             for numero in range(1, args.n + 1):
                 for nom in args.bras:
-                    print(f"Terminé : {executer(nom, numero, questions, con)}")
+                    # Second passage : refait les questions perdues par une panne passagère.
+                    for _ in range(2):
+                        chemin = executer(nom, numero, questions, con, fin=fin)
+                        faites = len(lire_execution(chemin)[1])
+                        if faites == len(questions):
+                            break
+                    if faites < len(questions):
+                        incompletes.append(chemin.name)
+                    print(f"{chemin.name} : {faites}/{len(questions)} questions")
+    except PauseCampagne:
+        print("\nTemps écoulé. Relance la même commande pour continuer.")
+        return 0
     except ArretEvaluation as e:
         print(f"Évaluation arrêtée : {e}")
         return 1
     except KeyboardInterrupt:
         print("\nInterrompu. Relance la même commande pour reprendre.")
         return 1
+    if incompletes:
+        print(f"INCOMPLET : {', '.join(incompletes)}. Relance la même commande.")
+        return 1
+    print("CAMPAGNE TERMINÉE.")
     return 0
 
 

@@ -85,6 +85,27 @@ def test_arret_apres_trois_pannes(con, tmp_path):
         executer("C", 1, QUESTIONS, con, tmp_path, modele)
 
 
+def test_arret_apres_le_temps_imparti_puis_reprise(con, tmp_path):
+    with pytest.raises(harnais.PauseCampagne):
+        executer("C", 1, QUESTIONS, con, tmp_path, FauxModele(), fin=0.0001)
+    assert (
+        len(lire_execution(tmp_path / "C_1.jsonl")[1]) == 1
+    )  # la question finie est gardée
+    executer("C", 1, QUESTIONS, con, tmp_path, FauxModele())
+    assert len(lire_execution(tmp_path / "C_1.jsonl")[1]) == len(QUESTIONS)
+
+
+def test_blocage_de_la_veille_sans_effet_sur_le_reste(capsys):
+    with harnais.sans_veille():
+        pass
+    assert "ATTENTION" not in capsys.readouterr().out
+
+
+def test_holm():
+    assert rapport.holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
+    assert rapport.holm([0.5, 0.9]) == pytest.approx([1.0, 1.0])
+
+
 def test_refuse_de_melanger_deux_versions(con, tmp_path):
     executer("C", 1, QUESTIONS[:2], con, tmp_path, FauxModele())
     with pytest.raises(ArretEvaluation, match="autre version.*systeme"):
@@ -199,6 +220,7 @@ def test_rapport_complet(monkeypatch, tmp_path, capsys):
     fiches = [fiche(i, JUSTE, [("run_sql", True, "")], **details) for i in GOLDEN]
     fausses = [fiche(i, RESULTAT_DIFFERENT, **details) for i in GOLDEN]
     _ecrire(tmp_path, "A_1", fausses)
+    _ecrire(tmp_path, "B_1", fiches)
     _ecrire(tmp_path, "C_1", fiches)
     _ecrire(tmp_path, "C_2", fiches[:2])  # incomplète
     _ecrire(tmp_path, "D_1", fiches, golden="autre")
@@ -210,7 +232,9 @@ def test_rapport_complet(monkeypatch, tmp_path, capsys):
     sortie = capsys.readouterr().out
     assert "C_2.jsonl incomplet (2/4)" in sortie
     assert "Versions différentes de « golden »" in sortie
-    assert "| A | C | 4 | 0 | 0,125 | non |" in sortie
+    # Prévue : corrigée pour les trois comparaisons du plan. Les autres ne concluent pas.
+    assert "| A | B | 4 | 0 | 0,125 | 0,375 | non |" in sortie
+    assert "| A | C | 4 | 0 | 0,125 | - | non prévu, à titre indicatif |" in sortie
     assert (tmp_path / "rapport.png").read_bytes().startswith(b"\x89PNG")
 
     assert rapport.main(["--relecture", "A"]) == 0
@@ -227,4 +251,4 @@ def test_une_panne_n_est_pas_un_echec(con, tmp_path):
 
 
 def test_bras_connus():
-    assert set(harnais.BRAS) == {"A", "B", "C", "L", "E", "A9", "D"}
+    assert set(harnais.BRAS) == {"A", "B", "C", "L", "E", "A9", "B9", "D"}

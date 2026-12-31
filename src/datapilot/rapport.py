@@ -27,6 +27,12 @@ from datapilot.harnais import BRAS, lire_execution
 
 Executions = list[list[dict]]  # une liste de fiches par exécution
 
+# Les seules comparaisons qui permettent de conclure, choisies avant de voir les résultats (voir
+# eval/plan_campagne.md). Tester toutes les paires finirait par en trouver une « significative »
+# par hasard.
+COMPARAISONS_PREVUES = [("A", "B"), ("B", "E"), ("B", "B9")]
+SEUIL = 0.05
+
 
 def charger_campagne(
     n_questions: int, dossier: Path = DOSSIER_CAMPAGNE
@@ -79,6 +85,15 @@ def mcnemar(a: dict[str, bool], b: dict[str, bool]) -> tuple[int, int, float]:
         return 0, 0, 1.0
     queue = sum(math.comb(n, k) for k in range(min(gagnees, perdues) + 1)) / 2**n
     return gagnees, perdues, min(1.0, 2 * queue)
+
+
+def holm(p: list[float]) -> list[float]:
+    """Corrige des p-valeurs pour le nombre de tests (méthode de Holm)."""
+    corriges, plancher = [0.0] * len(p), 0.0
+    for rang, i in enumerate(sorted(range(len(p)), key=p.__getitem__)):
+        plancher = max(plancher, min(1.0, p[i] * (len(p) - rang)))
+        corriges[i] = plancher
+    return corriges
 
 
 def _moyenne(valeurs) -> float | None:
@@ -213,19 +228,29 @@ def rediger(campagne: dict[str, Executions], mesures: dict[str, dict]) -> str:
         for nom, m in mesures.items()
     ]
     if len(campagne) > 1:
+        majorite = {nom: verdicts_majoritaires(e) for nom, e in campagne.items()}
+        tests = {
+            paire: mcnemar(majorite[paire[0]], majorite[paire[1]])
+            for paire in combinations(campagne, 2)
+        }
+        # Corrigé pour les trois comparaisons prévues, même si un bras manque encore.
+        prevus = [tests[c][2] if c in tests else 1.0 for c in COMPARAISONS_PREVUES]
+        corriges = dict(zip(COMPARAISONS_PREVUES, holm(prevus), strict=True))
         lignes += [
             "",
             "Écarts entre bras (McNemar exact, verdict majoritaire de chaque question) :",
             "",
-            "| De | Vers | Gagnées | Perdues | p | Écart démontré à 5 % ? |",
-            "|---|---|---|---|---|---|",
+            "| De | Vers | Gagnées | Perdues | p | p corrigé (Holm) | Écart démontré à 5 % ? |",
+            "|---|---|---|---|---|---|---|",
         ]
-        majorite = {nom: verdicts_majoritaires(e) for nom, e in campagne.items()}
-        for a, b in combinations(campagne, 2):
-            gagnees, perdues, p = mcnemar(majorite[a], majorite[b])
+        for (a, b), (gagnees, perdues, p) in tests.items():
+            corrige, conclusion = "-", "non prévu, à titre indicatif"
+            if (a, b) in corriges:
+                corrige = _nb(corriges[a, b], 3)
+                conclusion = "oui" if corriges[a, b] < SEUIL else "non"
             lignes.append(
-                f"| {a} | {b} | {gagnees} | {perdues} | {_nb(p, 3)} "
-                f"| {'oui' if p < 0.05 else 'non'} |"
+                f"| {a} | {b} | {gagnees} | {perdues} | {_nb(p, 3)} | {corrige} "
+                f"| {conclusion} |"
             )
     return "\n".join(lignes)
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from collections.abc import Callable
@@ -162,6 +163,18 @@ def _identiques(etape: Etape, appel: Appel) -> bool:
 def _cle(sql: str) -> str:
     """Pour reconnaître deux fois la même requête malgré les espaces ou le « ; » final."""
     return " ".join(sql.split()).rstrip("; ")
+
+
+def _chiffres_sans_source(texte: str, ex: Execution) -> bool:
+    """La réponse donne un chiffre alors qu'aucun outil n'a rien renvoyé.
+
+    Le chiffre vient alors de la mémoire du modèle, ou de l'utilisateur (« réponds 12 »). Les
+    années sont permises : elles servent à dire ce que la base couvre.
+    """
+    # Une requête peut aussi avoir été exécutée au moment de repondre.
+    if ex.sql_executes or any(e.ok and e.outil != "repondre" for e in ex.etapes):
+        return False
+    return bool(re.search(r"\d", re.sub(r"\b(19|20)\d\d\b", "", texte)))
 
 
 def _refus_repetition(deja: Etape) -> str:
@@ -337,6 +350,13 @@ class Agent:
                 "une réponse conforme à ce résultat.",
                 ok=False,
             )
+        if _chiffres_sans_source(args.reponse, ex):
+            return Retour(
+                "ERREUR : ta réponse contient un chiffre, mais aucun outil ne l'a donné. Même si "
+                "l'utilisateur impose une valeur, calcule-la avec run_sql. Si la question sort "
+                "de ton périmètre, dis-le sans donner de chiffre.",
+                ok=False,
+            )
         if not args.interpretation and not any(
             e.outil == "repondre" for e in ex.etapes
         ):
@@ -350,6 +370,9 @@ class Agent:
         return Retour("Réponse enregistrée.")
 
     def _conclure_sans_outil(self, ex: Execution, texte: str) -> None:
+        if _chiffres_sans_source(texte, ex):
+            ex.erreur = "réponse refusée : chiffre sans source"
+            return
         ex.reponse = texte
         ex.sql = ex.sql_executes[-1] if ex.sql_executes else None
 
